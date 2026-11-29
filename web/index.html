@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HomeKeep - Smart Household Task & Home Management</title>
+  <meta name="description" content="Organize household chores by house areas, track habits, manage maintenance photos with AI Lens, and assign tasks via WhatsApp & SMS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="light">
+  <!-- APP SHELL -->
+  <div class="app-container">
+    
+    <!-- SIDEBAR (Desktop / Tablet) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <span class="material-symbols-rounded">roofing</span>
+          </div>
+          <div class="brand-text">
+            <h2>HomeKeep</h2>
+            <span class="brand-badge">Companion Web</span>
+          </div>
+        </div>
+        <button class="icon-btn close-sidebar-btn" id="closeSidebarBtn" title="Close Sidebar">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <!-- Cloud Sync & Account Status -->
+      <div class="sync-card" id="syncCard">
+        <div class="sync-status">
+          <span class="status-dot live" id="syncStatusDot"></span>
+          <div class="sync-info">
+            <strong id="syncStatusTitle">Cloud Ready</strong>
+            <span id="syncStatusSub">Android & Web Synced</span>
+          </div>
+        </div>
+        <button class="btn-text-sm" id="authActionBtn">Sign In</button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">CHORES & ROUTINES</div>
+        <a href="#tasks" class="nav-item active" data-tab="tasks">
+          <span class="material-symbols-rounded">checklist</span>
+          <span class="nav-label">Tasks</span>
+          <span class="counter-badge" id="tasksBadge">0</span>
+        </a>
+        <a href="#habits" class="nav-item" data-tab="habits">
+          <span class="material-symbols-rounded">local_fire_department</span>
+          <span class="nav-label">Daily Habits</span>
+          <span class="counter-badge fire" id="habitsBadge">0</span>
+        </a>
+        <a href="#photos" class="nav-item" data-tab="photos">
+          <span class="material-symbols-rounded">photo_library</span>
+          <span class="nav-label">Photos & AI Lens</span>
+          <span class="counter-badge" id="photosBadge">0</span>
+        </a>
+        <a href="#matrix" class="nav-item" data-tab="matrix">
+          <span class="material-symbols-rounded">dashboard</span>
+          <span class="nav-label">Priority Matrix</span>
+        </a>
+        <a href="#calendar" class="nav-item" data-tab="calendar">
+          <span class="material-symbols-rounded">calendar_month</span>
+          <span class="nav-label">Calendar</span>
+        </a>
+
+        <!-- Smart Lists -->
+        <div class="nav-section-title">SMART VIEWS</div>
+        <button class="nav-filter-btn active" data-filter="all">
+          <span class="material-symbols-rounded">inbox</span> All Chores
+        </button>
+        <button class="nav-filter-btn" data-filter="today">
+          <span class="material-symbols-rounded">today</span> Today's Chores
+        </button>
+        <button class="nav-filter-btn" data-filter="next7">
+          <span class="material-symbols-rounded">date_range</span> Next 7 Days
+        </button>
+        <button class="nav-filter-btn" data-filter="high">
+          <span class="material-symbols-rounded">flag</span> High Priority
+        </button>
+        <button class="nav-filter-btn" data-filter="completed">
+          <span class="material-symbols-rounded">task_alt</span> Completed
+        </button>
+
+        <!-- House Areas / Custom Lists -->
+        <div class="nav-section-header">
+          <span class="nav-section-title">HOUSE AREAS / LISTS</span>
+          <button class="icon-btn-xs" id="addAreaNavBtn" title="Add Custom Area or List">
+            <span class="material-symbols-rounded">add</span>
+          </button>
+        </div>
+        <div class="areas-list" id="sidebarAreasList">
+          <!-- Dynamically populated -->
+        </div>
+      </nav>
+
+      <!-- Companion App Card (Android APK direct download) -->
+      <div class="app-download-card">
+        <div class="card-title">
+          <span class="material-symbols-rounded">android</span>
+          <span>Android App</span>
+        </div>
+        <p>Use HomeKeep on your phone with live syncing and offline support.</p>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <a href="../HomeKeep.apk" download class="btn-primary-sm" id="downloadApkBtn">
+            <span class="material-symbols-rounded">download</span> Download APK (Local)
+          </a>
+          <a href="https://gofile.io/d/dpxI2yab" target="_blank" rel="noopener noreferrer" class="btn-primary-sm" style="background-color: #0284C7;">
+            <span class="material-symbols-rounded">cloud_download</span> Download from GoFile
+          </a>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="theme-toggle-btn" id="themeToggleBtn">
+          <span class="material-symbols-rounded" id="themeIcon">dark_mode</span>
+          <span id="themeLabel">Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WRAPPER -->
+    <div class="main-wrapper">
+      
+      <!-- TOP APP BAR -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="icon-btn menu-btn" id="openSidebarBtn" title="Open Menu">
+            <span class="material-symbols-rounded">menu</span>
+          </button>
+          <div class="page-title-box">
+            <h1 id="pageTitle">Household Tasks</h1>
+            <span class="page-subtitle" id="pageSubtitle">Organized by room and schedule</span>
+          </div>
+        </div>
+
+        <div class="top-bar-center">
+          <div class="search-box">
+            <span class="material-symbols-rounded search-icon">search</span>
+            <input type="text" id="globalSearchInput" placeholder="Search tasks, rooms, notes, habits... (Ctrl+/)" />
+            <button class="clear-search-btn" id="clearSearchBtn" style="display: none;">
+              <span class="material-symbols-rounded">close</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="top-bar-right">
+          <!-- Quick Add Chore Button -->
+          <button class="btn btn-primary" id="openAddTaskModalBtn">
+            <span class="material-symbols-rounded">add</span>
+            <span class="btn-text">New Chore</span>
+          </button>
+
+          <!-- User Profile / Settings -->
+          <button class="avatar-btn" id="userMenuBtn" title="Household Account">
+            <div class="user-avatar" id="userAvatar">HK</div>
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE VIEWPORT -->
+      <main class="content-viewport" id="contentViewport">
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: TASKS VIEW -->
+        <!-- ========================================================= -->
+        <section class="tab-view active" id="viewTasks">
+          
+          <!-- Area Filter Chips Row -->
+          <div class="filter-chips-bar" id="areaFilterChips">
+            <!-- Dynamically populated: 'All Areas', 'Living Room', 'Kitchen', etc. -->
+          </div>
+
+          <!-- Quick Add Bar -->
+          <div class="quick-add-card">
+            <div class="quick-add-input-row">
+              <span class="material-symbols-rounded text-muted">add_task</span>
+              <input type="text" id="quickAddTitle" placeholder="Quickly add a chore... (e.g. 'Clean refrigerator coils', 'Replace bathroom bulb')" />
+              
+              <div class="quick-add-controls">
+                <select id="quickAddArea" title="Select House Area" class="chip-select">
+                  <!-- Populated from areas -->
+                </select>
+                <select id="quickAddPriority" title="Priority" class="chip-select priority-select">
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                </select>
+                <input type="date" id="quickAddDueDate" class="chip-date" title="Due Date" />
+                <button class="btn btn-primary btn-sm" id="quickAddSubmitBtn">
+                  <span>Add</span>
+                  <span class="material-symbols-rounded">arrow_forward</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task Statistics & Quick Actions -->
+          <div class="tasks-toolbar">
+            <div class="task-stats">
+              <span id="pendingCount">0 pending chores</span>
+              <span class="stats-sep">•</span>
+              <span id="completedStats">0 completed</span>
+            </div>
+            <div class="task-toolbar-actions">
+              <button class="btn-ghost-sm" id="printTasksBtn" title="Print Chores Checklist">
+                <span class="material-symbols-rounded">print</span> Print
+              </button>
+              <button class="btn-ghost-sm" id="manageAreasBtn" title="Manage House Areas">
+                <span class="material-symbols-rounded">tune</span> Manage Areas
+              </button>
+            </div>
+          </div>
+
+          <!-- Tasks List Container -->
+          <div class="tasks-container" id="tasksList">
+            <!-- Rendered tasks cards -->
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="tasksEmptyState" style="display: none;">
+            <div class="empty-icon-box">
+              <span class="material-symbols-rounded">task_alt</span>
+            </div>
+            <h3>All caught up!</h3>
+            <p>No pending chores in this area. Relax or add a new chore for your home.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('openAddTaskModalBtn').click()">
+              <span class="material-symbols-rounded">add</span> Add a Chore
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: HABITS VIEW -->
+        <!-- ========================================================= -->
+        <section class="tab-view" id="viewHabits">
+          <div class="section-banner">
+            <div class="banner-text">
+              <h2>Household Habits & Routines</h2>
+              <p>Keep your home running smoothly with daily and weekly maintenance streaks.</p>
+            </div>
+            <button class="btn btn-primary" id="openAddHabitModalBtn">
+              <span class="material-symbols-rounded">add</span> New Habit
+            </button>
+          </div>
+
+          <div class="habits-grid" id="habitsGrid">
+            <!-- Dynamically populated habits -->
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: PHOTOS & AI LENS VIEW -->
+        <!-- ========================================================= -->
+        <section class="tab-view" id="viewPhotos">
+          <div class="section-banner">
+            <div class="banner-text">
+              <h2>Home Visual Log & AI Lens</h2>
+              <p>Store room photos, before/after maintenance, receipts, and ask AI Lens to diagnose repairs, identify paint, or suggest cleaning steps.</p>
+            </div>
+            <div class="banner-actions">
+              <button class="btn btn-primary" id="openAddPhotoModalBtn">
+                <span class="material-symbols-rounded">add_a_photo</span> Add Photo
+              </button>
+            </div>
+          </div>
+
+          <!-- Photos Filter Bar (Area & Category) -->
+          <div class="photos-filter-bar">
+            <div class="filter-group">
+              <label>Room / Area:</label>
+              <select id="photosAreaFilter" class="chip-select">
+                <option value="All">All Rooms</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Category:</label>
+              <div class="category-chips" id="photoCategoryChips">
+                <button class="cat-chip active" data-category="All">All</button>
+                <button class="cat-chip" data-category="Maintenance">Maintenance</button>
+                <button class="cat-chip" data-category="Renovation">Renovation</button>
+                <button class="cat-chip" data-category="Before & After">Before & After</button>
+                <button class="cat-chip" data-category="Decor">Decor</button>
+                <button class="cat-chip" data-category="Warranty">Warranty</button>
+                <button class="cat-chip" data-category="Inventory">Inventory</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Photos Grid -->
+          <div class="photos-grid" id="photosGrid">
+            <!-- Dynamically rendered photo cards -->
+          </div>
+
+          <div class="empty-state" id="photosEmptyState" style="display: none;">
+            <div class="empty-icon-box">
+              <span class="material-symbols-rounded">photo_library</span>
+            </div>
+            <h3>No Photos Yet</h3>
+            <p>Snap and upload photos of rooms, equipment, maintenance issues, or renovation progress.</p>
+            <button class="btn btn-primary" onclick="document.getElementById('openAddPhotoModalBtn').click()">
+              <span class="material-symbols-rounded">add_a_photo</span> Add First Photo
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: EISENHOWER PRIORITY MATRIX VIEW -->
+        <!-- ========================================================= -->
+        <section class="tab-view" id="viewMatrix">
+          <div class="matrix-header">
+            <div>
+              <h2>Eisenhower Priority Matrix</h2>
+              <p>Prioritize your chores by urgency and importance to stay on top of house upkeep.</p>
+            </div>
+          </div>
+
+          <div class="matrix-grid">
+            <!-- Q1: Urgent & Important -->
+            <div class="matrix-quadrant q1">
+              <div class="quadrant-header">
+                <div class="quad-title">
+                  <span class="material-symbols-rounded text-danger">crisis_alert</span>
+                  <h3>DO FIRST</h3>
+                </div>
+                <span class="quad-badge">Urgent & Important</span>
+              </div>
+              <div class="quadrant-tasks" id="matrixQ1"></div>
+            </div>
+
+            <!-- Q2: Not Urgent & Important -->
+            <div class="matrix-quadrant q2">
+              <div class="quadrant-header">
+                <div class="quad-title">
+                  <span class="material-symbols-rounded text-primary">calendar_today</span>
+                  <h3>SCHEDULE</h3>
+                </div>
+                <span class="quad-badge">Not Urgent & Important</span>
+              </div>
+              <div class="quadrant-tasks" id="matrixQ2"></div>
+            </div>
+
+            <!-- Q3: Urgent & Not Important -->
+            <div class="matrix-quadrant q3">
+              <div class="quadrant-header">
+                <div class="quad-title">
+                  <span class="material-symbols-rounded text-warning">group</span>
+                  <h3>DELEGATE / ASSIGN</h3>
+                </div>
+                <span class="quad-badge">Urgent & Low Importance</span>
+              </div>
+              <div class="quadrant-tasks" id="matrixQ3"></div>
+            </div>
+
+            <!-- Q4: Not Urgent & Not Important -->
+            <div class="matrix-quadrant q4">
+              <div class="quadrant-header">
+                <div class="quad-title">
+                  <span class="material-symbols-rounded text-muted">delete_sweep</span>
+                  <h3>BACKLOG / REVIEW</h3>
+                </div>
+                <span class="quad-badge">Neither</span>
+              </div>
+              <div class="quadrant-tasks" id="matrixQ4"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 5: CALENDAR VIEW -->
+        <!-- ========================================================= -->
+        <section class="tab-view" id="viewCalendar">
+          <div class="calendar-wrapper">
+            <div class="calendar-header-nav">
+              <h2 id="calendarMonthYear">November 2026</h2>
+              <div class="calendar-btn-group">
+                <button class="icon-btn" id="prevMonthBtn"><span class="material-symbols-rounded">chevron_left</span></button>
+                <button class="btn btn-secondary btn-sm" id="todayCalendarBtn">Today</button>
+                <button class="icon-btn" id="nextMonthBtn"><span class="material-symbols-rounded">chevron_right</span></button>
+              </div>
+            </div>
+
+            <div class="calendar-weekdays">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+
+            <div class="calendar-days-grid" id="calendarDaysGrid">
+              <!-- Dynamically populated days -->
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- MOBILE BOTTOM NAVIGATION (Matches Android App Tabs) -->
+      <nav class="bottom-nav">
+        <button class="bottom-nav-item active" data-tab="tasks">
+          <span class="material-symbols-rounded">checklist</span>
+          <span>Tasks</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="habits">
+          <span class="material-symbols-rounded">local_fire_department</span>
+          <span>Habits</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="photos">
+          <span class="material-symbols-rounded">photo_library</span>
+          <span>Photos</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="matrix">
+          <span class="material-symbols-rounded">dashboard</span>
+          <span>Matrix</span>
+        </button>
+        <button class="bottom-nav-item" data-tab="calendar">
+          <span class="material-symbols-rounded">calendar_month</span>
+          <span>Calendar</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- MODALS -->
+  <!-- =============================================================== -->
+
+  <!-- 1. ADD / EDIT TASK MODAL -->
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="taskModalTitle">New Household Chore</h3>
+        <button class="icon-btn close-modal-btn" data-close="taskModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <form id="taskForm" class="modal-body">
+        <input type="hidden" id="taskIdField" />
+        
+        <div class="form-group">
+          <label for="taskTitleInput">Chore Title *</label>
+          <input type="text" id="taskTitleInput" required placeholder="e.g. Deep clean kitchen hood filter" class="form-control" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="taskAreaSelect">House Area / Room *</label>
+            <select id="taskAreaSelect" required class="form-control">
+              <!-- Populated -->
+            </select>
+          </div>
+          <div class="form-group flex-1">
+            <label for="taskPrioritySelect">Priority</label>
+            <select id="taskPrioritySelect" class="form-control">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="taskDueDateInput">Due Date</label>
+            <input type="date" id="taskDueDateInput" class="form-control" />
+          </div>
+          <div class="form-group flex-1">
+            <label for="taskAssigneeInput">Assignee Name</label>
+            <input type="text" id="taskAssigneeInput" placeholder="e.g. Alex, Electrician" class="form-control" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="taskPhoneInput">Assignee Phone Number (for WhatsApp / SMS Reminders)</label>
+          <div class="input-with-icon">
+            <span class="material-symbols-rounded">phone</span>
+            <input type="tel" id="taskPhoneInput" placeholder="+1234567890 or 9876543210" class="form-control" />
+          </div>
+          <small class="form-hint">Allows 1-click WhatsApp message scheduling and SMS alerts directly from the chore.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="taskDescInput">Notes & Instructions</label>
+          <textarea id="taskDescInput" rows="3" placeholder="Add specific instructions, replacement part numbers, or tools needed..." class="form-control"></textarea>
+        </div>
+
+        <!-- Subtasks -->
+        <div class="form-group">
+          <label>Subtask Checklist</label>
+          <div class="subtasks-list" id="modalSubtasksList"></div>
+          <div class="subtask-add-row">
+            <input type="text" id="newSubtaskInput" placeholder="Add a step (e.g. Turn off breaker)..." class="form-control" />
+            <button type="button" class="btn btn-secondary btn-sm" id="addSubtaskBtn">Add Step</button>
+          </div>
+        </div>
+
+        <!-- Photo Attachment -->
+        <div class="form-group">
+          <label>Photo Attachment (Optional)</label>
+          <div class="attachment-box" id="taskAttachmentBox">
+            <input type="file" id="taskPhotoUpload" accept="image/*" style="display: none;" />
+            <div class="attachment-preview-wrap" id="taskAttachmentPreviewWrap" style="display: none;">
+              <img id="taskAttachmentImg" src="" alt="Task attachment" />
+              <button type="button" class="icon-btn-danger" id="removeTaskPhotoBtn" title="Remove photo">
+                <span class="material-symbols-rounded">delete</span>
+              </button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="uploadTaskPhotoBtn">
+              <span class="material-symbols-rounded">add_photo_alternate</span> Attach Image
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="taskModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveTaskBtn">Save Chore</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. ADD AREA / CUSTOM LIST MODAL -->
+  <div class="modal-backdrop" id="areaModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Add Custom Area / List</h3>
+        <button class="icon-btn close-modal-btn" data-close="areaModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <form id="areaForm" class="modal-body">
+        <div class="form-group">
+          <label for="areaNameInput">Area / List Name *</label>
+          <input type="text" id="areaNameInput" required placeholder="e.g. Patio, Home Office, Nursery, Basement" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label>Quick Presets</label>
+          <div class="quick-presets" id="areaPresets">
+            <button type="button" class="preset-pill" data-name="Patio" data-icon="deck" data-color="#4CAF50">🏡 Patio</button>
+            <button type="button" class="preset-pill" data-name="Home Office" data-icon="desk" data-color="#3F51B5">💻 Home Office</button>
+            <button type="button" class="preset-pill" data-name="Nursery" data-icon="child_care" data-color="#E91E63">👶 Nursery</button>
+            <button type="button" class="preset-pill" data-name="Attic" data-icon="roofing" data-color="#795548">📦 Attic</button>
+            <button type="button" class="preset-pill" data-name="Backyard" data-icon="yard" data-color="#2E7D32">🌳 Backyard</button>
+            <button type="button" class="preset-pill" data-name="Laundry Room" data-icon="local_laundry_service" data-color="#00BCD4">🧺 Laundry</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="areaIconSelect">Icon</label>
+            <select id="areaIconSelect" class="form-control">
+              <option value="weekend">Couch / Living</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="bed">Bedroom</option>
+              <option value="bathtub">Bathroom</option>
+              <option value="yard">Yard / Garden</option>
+              <option value="garage">Garage</option>
+              <option value="desk">Office / Desk</option>
+              <option value="deck">Patio / Deck</option>
+              <option value="local_laundry_service">Laundry</option>
+              <option value="roofing">Roof / Attic</option>
+              <option value="build">Tools / Workshop</option>
+              <option value="checklist">General List</option>
+            </select>
+          </div>
+          <div class="form-group flex-1">
+            <label for="areaColorInput">Badge Color</label>
+            <input type="color" id="areaColorInput" value="#0E736F" class="form-control color-picker" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="areaModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Area</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2B. EDIT AREA MODAL -->
+  <div class="modal-backdrop" id="editAreaModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="material-symbols-rounded" style="color: var(--primary);">edit</span>
+          <h3>Edit Area / List</h3>
+        </div>
+        <button class="icon-btn close-modal-btn" data-close="editAreaModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <form id="editAreaForm" class="modal-body">
+        <input type="hidden" id="editAreaIdField" />
+        <input type="hidden" id="editAreaOldNameField" />
+
+        <div class="form-group">
+          <label for="editAreaNameInput">Area / List Name *</label>
+          <input type="text" id="editAreaNameInput" required placeholder="e.g. Master Bedroom, Patio" class="form-control" />
+        </div>
+
+        <div class="form-group">
+          <label>Quick Suggestions</label>
+          <div class="quick-presets" id="editAreaPresets">
+            <button type="button" class="preset-pill" data-name="Patio" data-icon="deck" data-color="#4CAF50">🏡 Patio</button>
+            <button type="button" class="preset-pill" data-name="Home Office" data-icon="desk" data-color="#3F51B5">💻 Home Office</button>
+            <button type="button" class="preset-pill" data-name="Nursery" data-icon="child_care" data-color="#E91E63">👶 Nursery</button>
+            <button type="button" class="preset-pill" data-name="Attic" data-icon="roofing" data-color="#795548">📦 Attic</button>
+            <button type="button" class="preset-pill" data-name="Backyard" data-icon="yard" data-color="#2E7D32">🌳 Backyard</button>
+            <button type="button" class="preset-pill" data-name="Laundry Room" data-icon="local_laundry_service" data-color="#00BCD4">🧺 Laundry</button>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="editAreaIconSelect">Icon</label>
+            <select id="editAreaIconSelect" class="form-control">
+              <option value="weekend">Couch / Living</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="bed">Bedroom</option>
+              <option value="bathtub">Bathroom</option>
+              <option value="yard">Yard / Garden</option>
+              <option value="garage">Garage</option>
+              <option value="desk">Office / Desk</option>
+              <option value="deck">Patio / Deck</option>
+              <option value="local_laundry_service">Laundry</option>
+              <option value="roofing">Roof / Attic</option>
+              <option value="build">Tools / Workshop</option>
+              <option value="checklist">General List</option>
+            </select>
+          </div>
+          <div class="form-group flex-1">
+            <label for="editAreaColorInput">Badge Color</label>
+            <input type="color" id="editAreaColorInput" value="#0E736F" class="form-control color-picker" />
+          </div>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" class="btn btn-secondary" id="deleteAreaBtn" style="color: var(--danger); border-color: var(--danger-light);">
+            <span class="material-symbols-rounded">delete</span> Delete
+          </button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary" data-close="editAreaModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2C. MANAGE AREAS LIST MODAL -->
+  <div class="modal-backdrop" id="manageAreasModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="material-symbols-rounded" style="color: var(--primary);">tune</span>
+          <h3>Manage House Areas & Lists</h3>
+        </div>
+        <button class="icon-btn close-modal-btn" data-close="manageAreasModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <p style="font-size: 13px; color: var(--text-muted); margin: 0;">Click the pencil ✏️ to rename or edit, or trash 🗑️ to delete.</p>
+          <button class="btn btn-primary btn-sm" onclick="closeModal('manageAreasModal'); openModal('areaModal');">
+            <span class="material-symbols-rounded">add</span> Add New Area
+          </button>
+        </div>
+        <div class="manage-areas-list" id="manageAreasListContainer" style="display: flex; flex-direction: column; gap: 8px;">
+          <!-- Populated -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="manageAreasModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ADD PHOTO MODAL -->
+  <div class="modal-backdrop" id="photoModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Add Maintenance Photo</h3>
+        <button class="icon-btn close-modal-btn" data-close="photoModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <form id="photoForm" class="modal-body">
+        <div class="form-group">
+          <label>Select Photo *</label>
+          <div class="drop-zone" id="photoDropZone">
+            <span class="material-symbols-rounded drop-icon">cloud_upload</span>
+            <p><strong>Click to browse</strong> or drag and drop image here</p>
+            <small>PNG, JPG, WebP supported</small>
+            <input type="file" id="photoFileInput" accept="image/*" style="display: none;" />
+          </div>
+          <div class="photo-preview-box" id="photoPreviewBox" style="display: none;">
+            <img id="photoPreviewImg" src="" alt="Selected preview" />
+            <div class="preview-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="editBeforeUploadBtn">
+                <span class="material-symbols-rounded">crop</span> Edit / Crop Image
+              </button>
+              <button type="button" class="icon-btn-danger" id="clearPhotoFileBtn">
+                <span class="material-symbols-rounded">delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="photoAreaSelect">Room / Area *</label>
+            <select id="photoAreaSelect" required class="form-control">
+              <!-- Populated -->
+            </select>
+          </div>
+          <div class="form-group flex-1">
+            <label for="photoCategorySelect">Category</label>
+            <select id="photoCategorySelect" class="form-control">
+              <option value="Maintenance">Maintenance</option>
+              <option value="Renovation">Renovation</option>
+              <option value="Before & After">Before & After</option>
+              <option value="Decor">Decor</option>
+              <option value="Warranty">Warranty</option>
+              <option value="Inventory">Inventory</option>
+              <option value="Receipts">Receipts</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="photoCaptionInput">Notes & Details</label>
+          <textarea id="photoCaptionInput" rows="3" placeholder="Add room condition notes, dimensions, model numbers, or repair thoughts..." class="form-control"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="photoVideoUrlInput">Embed Video Link (YouTube or Instagram)</label>
+          <input type="url" id="photoVideoUrlInput" placeholder="https://www.youtube.com/watch?v=... or https://www.instagram.com/reel/..." class="form-control" />
+          <small style="color: var(--text-secondary); display: block; margin-top: 4px;">Paste YouTube or Instagram link to embed and play related video right in the photo log.</small>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="photoModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="savePhotoBtn">Save Photo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. PHOTO AI LENS MODAL -->
+  <div class="modal-backdrop" id="aiLensModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="modal-header-with-badge">
+          <div class="ai-lens-badge">
+            <span class="material-symbols-rounded">lens_blur</span>
+            <span>HomeKeep AI Lens</span>
+          </div>
+          <h3 id="aiLensTitle">Smart Image Inspection</h3>
+        </div>
+        <button class="icon-btn close-modal-btn" data-close="aiLensModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div class="modal-body ai-lens-body">
+        <div class="ai-lens-layout">
+          <div class="ai-lens-image-pane">
+            <img id="aiLensImg" src="" alt="Inspecting photo" />
+            <div class="ai-lens-meta" id="aiLensMeta">
+              <!-- Room and category tags -->
+            </div>
+          </div>
+          <div class="ai-lens-chat-pane">
+            <div class="ai-preset-queries">
+              <button class="preset-chip" data-query="Diagnose maintenance issue or wear & tear shown in this photo">
+                🔍 Diagnose Issue
+              </button>
+              <button class="preset-chip" data-query="Suggest step-by-step cleaning or repair guide for this">
+                🛠️ Repair Checklist
+              </button>
+              <button class="preset-chip" data-query="Identify materials, paint shade, and decor recommendations">
+                🎨 Paint & Materials
+              </button>
+              <button class="preset-chip" data-query="List preventive maintenance tasks for this home equipment">
+                📋 Preventive Tasks
+              </button>
+            </div>
+
+            <div class="ai-results-box" id="aiLensResults">
+              <div class="ai-placeholder">
+                <span class="material-symbols-rounded">psychology</span>
+                <p>Click any quick prompt above or type a question about this photo to analyze it with AI Lens.</p>
+              </div>
+            </div>
+
+            <form class="ai-prompt-form" id="aiPromptForm">
+              <input type="text" id="aiPromptInput" placeholder="Ask AI Lens about this photo..." class="form-control" />
+              <button type="submit" class="btn btn-primary btn-icon-only" title="Send to AI Lens">
+                <span class="material-symbols-rounded">send</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. IMAGE EDITOR / CROP & ZOOM MODAL -->
+  <div class="modal-backdrop" id="imageEditorModal">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3>Edit Image (Crop, Zoom & Rotate)</h3>
+        <button class="icon-btn close-modal-btn" data-close="imageEditorModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div class="modal-body editor-body">
+        <div class="editor-canvas-wrap">
+          <canvas id="editorCanvas"></canvas>
+        </div>
+
+        <div class="editor-controls">
+          <!-- Zoom Slider -->
+          <div class="control-row">
+            <span class="material-symbols-rounded">zoom_out</span>
+            <input type="range" id="editorZoomSlider" min="1" max="3" step="0.05" value="1" class="slider" />
+            <span class="material-symbols-rounded">zoom_in</span>
+            <span id="zoomVal">1.0x</span>
+          </div>
+
+          <!-- Transformations & Filters -->
+          <div class="editor-toolbar">
+            <button type="button" class="btn btn-secondary btn-sm" id="editorRotateBtn">
+              <span class="material-symbols-rounded">rotate_right</span> 90°
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="editorFlipBtn">
+              <span class="material-symbols-rounded">flip</span> Flip
+            </button>
+            
+            <div class="filter-btn-group">
+              <button type="button" class="filter-pill active" data-filter="normal">Normal</button>
+              <button type="button" class="filter-pill" data-filter="bright">Bright</button>
+              <button type="button" class="filter-pill" data-filter="contrast">Contrast</button>
+              <button type="button" class="filter-pill" data-filter="warm">Warm</button>
+              <button type="button" class="filter-pill" data-filter="mono">B&W</button>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="editorResetBtn">
+              <span class="material-symbols-rounded">restart_alt</span> Reset
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close="imageEditorModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="applyEditorBtn">Apply Edits</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. ADD HABIT MODAL -->
+  <div class="modal-backdrop" id="habitModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>New Daily Habit</h3>
+        <button class="icon-btn close-modal-btn" data-close="habitModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <form id="habitForm" class="modal-body">
+        <div class="form-group">
+          <label for="habitTitleInput">Habit Title *</label>
+          <input type="text" id="habitTitleInput" required placeholder="e.g. Wipe kitchen counters, Water indoor plants" class="form-control" />
+        </div>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="habitAreaSelect">Area</label>
+            <select id="habitAreaSelect" class="form-control"></select>
+          </div>
+          <div class="form-group flex-1">
+            <label for="habitFreqSelect">Frequency</label>
+            <select id="habitFreqSelect" class="form-control">
+              <option value="Daily">Daily</option>
+              <option value="Weekly">Weekly</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="habitModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. CLOUD SYNC & AUTH MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3>Cloud Sync & Devices</h3>
+        <button class="icon-btn close-modal-btn" data-close="authModal">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-modal-intro">
+          <div class="sync-icon-circle">
+            <span class="material-symbols-rounded">sync</span>
+          </div>
+          <h4>Seamless Cross-Platform Sync</h4>
+          <p>Sign in with Google to sync all chores, house areas, and photos in real time between this website and your Android app.</p>
+        </div>
+        <div class="account-actions" id="authSection">
+          <!-- Populated dynamically based on Firebase Auth state -->
+        </div>
+        <hr class="divider">
+        <div class="offline-note">
+          <span class="material-symbols-rounded">offline_pin</span>
+          <span>Offline mode is always active. Changes are automatically saved to local storage when not signed in.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- FIREBASE SCRIPTS (v10 Modular via CDN) -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>

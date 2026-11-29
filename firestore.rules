@@ -1,0 +1,516 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidTask(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.area is string && data.area.size() >= 1 && data.area.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('assignedToName' in data) || (data.assignedToName is string && data.assignedToName.size() <= 100)) &&
+             (!('assignedToPhone' in data) || (data.assignedToPhone is string && data.assignedToPhone.size() <= 50)) &&
+             (!('priority' in data) || data.priority in ['Low', 'Medium', 'High', 'Urgent']) &&
+             (!('isCompleted' in data) || data.isCompleted is bool) &&
+             (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 50)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 600000)) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 20 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+             (!('subtasks' in data) || (data.subtasks is list && data.subtasks.size() <= 30 && (data.subtasks.size() == 0 || data.subtasks[0] is string))) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidArea(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('iconName' in data) || (data.iconName is string && data.iconName.size() <= 50)) &&
+             (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 20)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidHabit(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             (!('area' in data) || (data.area is string && data.area.size() <= 100)) &&
+             (!('frequency' in data) || (data.frequency is string && data.frequency.size() <= 50)) &&
+             (!('streak' in data) || data.streak is int) &&
+             (!('lastCompletedDate' in data) || (data.lastCompletedDate is string && data.lastCompletedDate.size() <= 30)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidPhoto(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.area is string && data.area.size() >= 1 && data.area.size() <= 100 &&
+             (!('caption' in data) || (data.caption is string && data.caption.size() <= 2000)) &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 20000)) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 2000)) &&
+             (!('videoUrls' in data) || (data.videoUrls is list && data.videoUrls.size() <= 20)) &&
+             data.imageBase64 is string && data.imageBase64.size() >= 10 && data.imageBase64.size() <= 600000 &&
+             (!('imagesBase64' in data) || (data.imagesBase64 is list && data.imagesBase64.size() <= 10)) &&
+             (!('isDeleted' in data) || data.isDeleted is bool) &&
+             (!('deletedAt' in data) || data.deletedAt == null || (data.deletedAt is timestamp && data.deletedAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidChecklistItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             (!('caption' in data) || (data.caption is string && data.caption.size() <= 2000)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 600000)) &&
+             (
+               (('imageBase64' in data) && data.imageBase64 is string && data.imageBase64.size() >= 10) ||
+               (('caption' in data) && data.caption is string && data.caption.size() >= 1)
+             ) &&
+             (!('checked' in data) || data.checked is bool) &&
+             (!('checkedAtMillis' in data) || data.checkedAtMillis is int) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidChecklistCategory(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time));
+    }
+
+    function isValidSharedChecklist(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 100)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.shareCode is string && isValidId(data.shareCode) &&
+             (!('scopeCategory' in data) || (data.scopeCategory is string && data.scopeCategory.size() <= 100)) &&
+             (!('allowMark' in data) || data.allowMark is bool) &&
+             (!('allowAddEdit' in data) || data.allowAddEdit is bool) &&
+             data.isActive is bool &&
+             (!('categories' in data) || (data.categories is list && data.categories.size() <= 50 && (data.categories.size() == 0 || data.categories[0] is string))) &&
+             data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 50 && data.memberIds[0] is string &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidSharedChecklistItem(data, shareId) {
+      return data.shareCode is string && data.shareCode == shareId &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 100)) &&
+             (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128)) &&
+             (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 100)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             (!('caption' in data) || (data.caption is string && data.caption.size() <= 2000)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 600000)) &&
+             (
+               (('imageBase64' in data) && data.imageBase64 is string && data.imageBase64.size() >= 10) ||
+               (('caption' in data) && data.caption is string && data.caption.size() >= 1)
+             ) &&
+             (!('checked' in data) || data.checked is bool) &&
+             (!('checkedAtMillis' in data) || data.checkedAtMillis is int) &&
+             (!('allowLinkView' in data) || data.allowLinkView is bool) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidWalletExpense(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+             data.expenseDate is string && data.expenseDate.size() >= 8 && data.expenseDate.size() <= 20 &&
+             (!('expenseTimeMillis' in data) || (data.expenseTimeMillis is int && data.expenseTimeMillis >= 0)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidWalletConfig(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.totalBalance is number && data.totalBalance >= 0 && data.totalBalance <= 1000000000000 &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 10 &&
+             (!('customCategories' in data) || (data.customCategories is list && data.customCategories.size() <= 50 && (data.customCategories.size() == 0 || data.customCategories[0] is string))) &&
+             (!('hiddenDefaultCategories' in data) || (data.hiddenDefaultCategories is list && data.hiddenDefaultCategories.size() <= 30 && (data.hiddenDefaultCategories.size() == 0 || data.hiddenDefaultCategories[0] is string))) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidLmnWallet(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100 &&
+             (!('partnerId' in data) || (data.partnerId is string && data.partnerId.size() <= 128)) &&
+             data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.shareCode is string && isValidId(data.shareCode) &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 10 &&
+             data.linkEnabled is bool &&
+             data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 10 && data.memberIds[0] is string &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidLmnWalletEntry(data, walletId) {
+      return data.walletId is string && data.walletId == walletId &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 100)) &&
+             data.payerRole in ['OWNER', 'PARTNER'] &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             (!('entryTimeMillis' in data) || (data.entryTimeMillis is int && data.entryTimeMillis >= 0)) &&
+             (!('allowLinkView' in data) || data.allowLinkView is bool) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function getLmnWallet(walletId) {
+      return get(/databases/$(database)/documents/lmn_wallets/$(walletId)).data;
+    }
+
+    function isLmnWalletMember(walletId) {
+      return getLmnWallet(walletId).ownerId == request.auth.uid ||
+             (getLmnWallet(walletId).linkEnabled == true && request.auth.uid in getLmnWallet(walletId).memberIds);
+    }
+
+    function getSharedChecklist(shareId) {
+      return get(/databases/$(database)/documents/shared_checklists/$(shareId)).data;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create, update, delete: if isOwner(userId);
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'title', 'area', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidTask(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidTask(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /areas/{areaId} {
+        allow get: if isOwner(userId) && isValidId(areaId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(areaId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'name', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidArea(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(areaId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidArea(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(areaId);
+      }
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(habitId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'title', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidHabit(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(habitId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         isValidHabit(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /photos/{photoId} {
+        allow get: if isOwner(userId) && isValidId(photoId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(photoId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'area', 'imageBase64', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidPhoto(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(photoId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         isValidPhoto(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(photoId);
+      }
+
+      match /checklist_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'category', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidChecklistItem(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(itemId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidChecklistItem(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      match /checklist_categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(categoryId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'name', 'createdAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidChecklistCategory(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(categoryId) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidChecklistCategory(request.resource.data);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(expenseId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'title', 'amount', 'category', 'expenseDate', 'createdAt']) &&
+                         request.resource.data.keys().hasOnly(['userId', 'title', 'amount', 'category', 'note', 'expenseDate', 'expenseTimeMillis', 'createdAt', 'updatedAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidWalletExpense(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(expenseId) &&
+                         isValidWalletExpense(request.resource.data) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'amount', 'category', 'note', 'expenseDate', 'expenseTimeMillis', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /wallet_config/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(configId) &&
+                         request.resource.data.userId == userId &&
+                         request.resource.data.keys().hasAll(['userId', 'totalBalance', 'currencySymbol', 'createdAt']) &&
+                         request.resource.data.keys().hasOnly(['userId', 'totalBalance', 'currencySymbol', 'customCategories', 'hiddenDefaultCategories', 'createdAt', 'updatedAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isValidWalletConfig(request.resource.data);
+
+        allow update: if isOwner(userId) && isValidId(configId) &&
+                         isValidWalletConfig(request.resource.data) &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['totalBalance', 'currencySymbol', 'customCategories', 'hiddenDefaultCategories', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+    }
+
+    match /shared_checklists/{shareId} {
+      allow get: if isSignedIn() && isValidId(shareId) &&
+                    (resource.data.ownerId == request.auth.uid ||
+                     request.auth.uid in resource.data.memberIds ||
+                     resource.data.isActive == true);
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.memberIds;
+
+      allow create: if isSignedIn() && isValidId(shareId) &&
+                       request.resource.data.ownerId == request.auth.uid &&
+                       request.resource.data.shareCode == shareId &&
+                       request.auth.uid in request.resource.data.memberIds &&
+                       request.resource.data.keys().hasAll(['ownerId', 'title', 'shareCode', 'isActive', 'memberIds', 'createdAt']) &&
+                       request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'title', 'shareCode', 'scopeCategory', 'allowMark', 'allowAddEdit', 'isActive', 'categories', 'memberIds', 'createdAt', 'updatedAt']) &&
+                       request.resource.data.createdAt is timestamp &&
+                       isValidSharedChecklist(request.resource.data);
+
+      allow update: if isSignedIn() && isValidId(shareId) &&
+                       isValidSharedChecklist(request.resource.data) &&
+                       request.resource.data.ownerId == resource.data.ownerId &&
+                       request.resource.data.shareCode == resource.data.shareCode &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       (
+                         // Owner full settings update
+                         (resource.data.ownerId == request.auth.uid &&
+                          resource.data.ownerId in request.resource.data.memberIds &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'ownerName', 'scopeCategory', 'allowMark', 'allowAddEdit', 'isActive', 'categories', 'memberIds', 'updatedAt'])) ||
+                         // Recipient joins active shared checklist via link/code
+                         (resource.data.isActive == true &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']) &&
+                          request.auth.uid in request.resource.data.memberIds &&
+                          request.resource.data.memberIds.hasAll(resource.data.memberIds)) ||
+                         // Recipient leaves shared checklist
+                         (request.auth.uid in resource.data.memberIds &&
+                          resource.data.ownerId != request.auth.uid &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']) &&
+                          !(request.auth.uid in request.resource.data.memberIds) &&
+                          resource.data.memberIds.hasAll(request.resource.data.memberIds)) ||
+                         // Collaborator adds a category when allowAddEdit is enabled
+                         (resource.data.isActive == true &&
+                          resource.data.allowAddEdit == true &&
+                          request.auth.uid in resource.data.memberIds &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['categories', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(shareId) &&
+                       resource.data.ownerId == request.auth.uid;
+
+      match /items/{itemId} {
+        allow get: if isSignedIn() && isValidId(shareId) && isValidId(itemId) &&
+                      (getSharedChecklist(shareId).ownerId == request.auth.uid ||
+                       request.auth.uid in getSharedChecklist(shareId).memberIds ||
+                       getSharedChecklist(shareId).isActive == true);
+
+        allow list: if isSignedIn() &&
+                       resource.data.shareCode == shareId &&
+                       resource.data.allowLinkView == true;
+
+        allow create: if isSignedIn() && isValidId(shareId) && isValidId(itemId) &&
+                         isValidSharedChecklistItem(request.resource.data, shareId) &&
+                         request.resource.data.createdByUid == request.auth.uid &&
+                         request.resource.data.ownerId == getSharedChecklist(shareId).ownerId &&
+                         request.resource.data.keys().hasAll(['shareCode', 'ownerId', 'createdByUid', 'category', 'createdAt']) &&
+                         request.resource.data.keys().hasOnly(['shareCode', 'ownerId', 'createdByUid', 'createdByName', 'updatedByUid', 'updatedByName', 'category', 'caption', 'imageBase64', 'checked', 'checkedAtMillis', 'allowLinkView', 'createdAt', 'updatedAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         (getSharedChecklist(shareId).ownerId == request.auth.uid ||
+                          (getSharedChecklist(shareId).isActive == true &&
+                           getSharedChecklist(shareId).allowAddEdit == true &&
+                           request.auth.uid in getSharedChecklist(shareId).memberIds));
+
+        allow update: if isSignedIn() && isValidId(shareId) && isValidId(itemId) &&
+                         isValidSharedChecklistItem(request.resource.data, shareId) &&
+                         request.resource.data.shareCode == resource.data.shareCode &&
+                         request.resource.data.ownerId == resource.data.ownerId &&
+                         request.resource.data.createdByUid == resource.data.createdByUid &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         (
+                           (getSharedChecklist(shareId).ownerId == request.auth.uid) ||
+                           (getSharedChecklist(shareId).isActive == true &&
+                            request.auth.uid in getSharedChecklist(shareId).memberIds &&
+                            getSharedChecklist(shareId).allowAddEdit == true &&
+                            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['category', 'caption', 'checked', 'checkedAtMillis', 'updatedByUid', 'updatedByName', 'updatedAt'])) ||
+                           (getSharedChecklist(shareId).isActive == true &&
+                            request.auth.uid in getSharedChecklist(shareId).memberIds &&
+                            getSharedChecklist(shareId).allowMark == true &&
+                            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checked', 'checkedAtMillis', 'updatedByUid', 'updatedByName', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(shareId) && isValidId(itemId) &&
+                         (getSharedChecklist(shareId).ownerId == request.auth.uid ||
+                          (getSharedChecklist(shareId).isActive == true &&
+                           getSharedChecklist(shareId).allowAddEdit == true &&
+                           request.auth.uid in getSharedChecklist(shareId).memberIds &&
+                           resource.data.createdByUid == request.auth.uid));
+      }
+    }
+
+    match /lmn_wallets/{walletId} {
+      allow get: if isSignedIn() && isValidId(walletId) &&
+                    (resource.data.ownerId == request.auth.uid ||
+                     request.auth.uid in resource.data.memberIds ||
+                     resource.data.linkEnabled == true);
+
+      allow list: if isSignedIn() &&
+                     request.auth.uid in resource.data.memberIds;
+
+      allow create: if isSignedIn() && isValidId(walletId) &&
+                       request.resource.data.ownerId == request.auth.uid &&
+                       request.resource.data.shareCode == walletId &&
+                       request.auth.uid in request.resource.data.memberIds &&
+                       request.resource.data.keys().hasAll(['ownerId', 'ownerName', 'partnerName', 'title', 'shareCode', 'currencySymbol', 'linkEnabled', 'memberIds', 'createdAt']) &&
+                       request.resource.data.keys().hasOnly(['ownerId', 'ownerName', 'partnerName', 'partnerId', 'title', 'shareCode', 'currencySymbol', 'linkEnabled', 'memberIds', 'createdAt', 'updatedAt']) &&
+                       request.resource.data.createdAt is timestamp &&
+                       isValidLmnWallet(request.resource.data);
+
+      allow update: if isSignedIn() && isValidId(walletId) &&
+                       isValidLmnWallet(request.resource.data) &&
+                       request.resource.data.ownerId == resource.data.ownerId &&
+                       request.resource.data.shareCode == resource.data.shareCode &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       (
+                         // Owner full settings update
+                         (resource.data.ownerId == request.auth.uid &&
+                          resource.data.ownerId in request.resource.data.memberIds &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'ownerName', 'partnerName', 'partnerId', 'currencySymbol', 'linkEnabled', 'memberIds', 'updatedAt'])) ||
+                         // Partner joins shared LMN Wallet via link/code
+                         (resource.data.linkEnabled == true &&
+                          request.auth.uid in request.resource.data.memberIds &&
+                          request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
+                          (request.resource.data.partnerId == request.auth.uid || request.resource.data.partnerId == resource.data.partnerId) &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'partnerId', 'partnerName', 'updatedAt'])) ||
+                         // Partner updates display names or currency while member
+                         (resource.data.linkEnabled == true &&
+                          request.auth.uid in resource.data.memberIds &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['partnerName', 'updatedAt'])) ||
+                         // Partner leaves wallet
+                         (request.auth.uid in resource.data.memberIds &&
+                          resource.data.ownerId != request.auth.uid &&
+                          !(request.auth.uid in request.resource.data.memberIds) &&
+                          resource.data.memberIds.hasAll(request.resource.data.memberIds) &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(walletId) &&
+                       resource.data.ownerId == request.auth.uid;
+
+      match /entries/{entryId} {
+        allow get: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+                      isLmnWalletMember(walletId);
+
+        allow list: if isSignedIn() &&
+                       resource.data.walletId == walletId &&
+                       resource.data.allowLinkView == true;
+
+        allow create: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+                         isValidLmnWalletEntry(request.resource.data, walletId) &&
+                         request.resource.data.createdByUid == request.auth.uid &&
+                         request.resource.data.ownerId == getLmnWallet(walletId).ownerId &&
+                         request.resource.data.keys().hasAll(['walletId', 'ownerId', 'createdByUid', 'payerRole', 'amount', 'createdAt']) &&
+                         request.resource.data.keys().hasOnly(['walletId', 'ownerId', 'createdByUid', 'createdByName', 'payerRole', 'amount', 'note', 'entryTimeMillis', 'allowLinkView', 'createdAt', 'updatedAt']) &&
+                         request.resource.data.createdAt is timestamp &&
+                         isLmnWalletMember(walletId);
+
+        allow update: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+                         isValidLmnWalletEntry(request.resource.data, walletId) &&
+                         request.resource.data.walletId == resource.data.walletId &&
+                         request.resource.data.ownerId == resource.data.ownerId &&
+                         request.resource.data.createdByUid == resource.data.createdByUid &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isLmnWalletMember(walletId) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payerRole', 'amount', 'note', 'entryTimeMillis', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+                         isLmnWalletMember(walletId);
+      }
+    }
+  }
+}

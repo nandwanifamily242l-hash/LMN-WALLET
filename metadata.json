@@ -1,0 +1,6 @@
+{
+  "name": "HomeKeep",
+  "description": "Household task manager organized by house areas with WhatsApp/SMS assignment, image attachments, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

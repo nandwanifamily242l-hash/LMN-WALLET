@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>HomeKeep • LMN Wallet Share</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --wa-teal: #075E54;
+      --wa-green: #128C7E;
+      --wa-bright: #25D366;
+      --wa-bg: #EFEAE2;
+      --wa-out: #D9FDD3;
+      --wa-in: #FFFFFF;
+      --text-main: #111B21;
+      --text-muted: #54656F;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --card-bg: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: #E9EDEF;
+      color: var(--text-main);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .shell {
+      width: 100%;
+      max-width: 540px;
+      min-height: 100dvh;
+      background: var(--wa-bg);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.12);
+    }
+    .top-header {
+      background: var(--wa-teal);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      display: grid; place-items: center; font-size: 19px; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand p { font-size: 12px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px; font-weight: 700;
+      font-size: 13px; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 6px; text-decoration: none; font-family: inherit;
+      transition: transform .1s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-app { background: var(--wa-bright); color: #052E16; width: 100%; padding: 12px 16px; font-size: 14px; }
+    .btn-primary { background: var(--wa-green); color: #fff; }
+    .btn-outline { background: #fff; color: var(--wa-teal); border: 1px solid #CBD5E1; }
+    .btn-danger-outline { background: #fff; color: var(--danger); border: 1px solid #FECACA; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .app-banner {
+      background: #FFFFFF;
+      margin: 10px 12px 4px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid #D1FAE5;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .code-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #F8FAFC; border: 1px dashed #94A3B8; border-radius: 10px; padding: 8px 10px;
+    }
+    .code-val { font-weight: 800; font-size: 14px; letter-spacing: .5px; color: var(--wa-teal); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row > * { flex: 1; min-width: 120px; }
+
+    .summary-card {
+      background: #FFFFFF;
+      margin: 8px 12px;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .summary-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .stat-box {
+      border-radius: 10px; padding: 9px 10px;
+    }
+    .stat-mine { background: #ECFDF5; }
+    .stat-partner { background: #EFF6FF; }
+    .stat-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .net-pill {
+      text-align: center; font-weight: 800; font-size: 13px;
+      background: #F1F5F9; color: var(--wa-teal); padding: 8px 10px; border-radius: 10px;
+    }
+
+    .auth-card, .manual-card {
+      background: #FFFFFF; margin: 10px 12px; border-radius: 16px; padding: 18px 16px;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.07); text-align: center;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .auth-card p, .manual-card p { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+    .warn-box {
+      background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;
+      border-radius: 10px; padding: 10px; font-size: 12px; text-align: left; line-height: 1.45;
+      display: none;
+    }
+
+    .chat-stream {
+      flex: 1; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto;
+    }
+    .bubble-row { display: flex; width: 100%; }
+    .bubble-row.mine { justify-content: flex-end; }
+    .bubble-row.partner { justify-content: flex-start; }
+    .bubble {
+      max-width: 82%; border-radius: 14px; padding: 9px 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08); cursor: pointer;
+    }
+    .bubble-row.mine .bubble { background: var(--wa-out); border-top-right-radius: 4px; }
+    .bubble-row.partner .bubble { background: var(--wa-in); border-top-left-radius: 4px; }
+    .bubble-who { font-size: 11px; font-weight: 800; color: var(--wa-green); margin-bottom: 2px; }
+    .bubble-row.partner .bubble-who { color: #2563EB; }
+    .bubble-amt { font-size: 18px; font-weight: 800; }
+    .bubble-note { font-size: 13px; color: #1F2937; margin-top: 2px; word-break: break-word; }
+    .bubble-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: 5px; font-size: 10px; color: var(--text-muted);
+    }
+    .bubble-del {
+      background: none; border: none; color: var(--danger); font-size: 11px; font-weight: 700;
+      cursor: pointer; padding: 2px 4px;
+    }
+
+    .composer {
+      background: #FFFFFF; padding: 10px 12px; border-top: 1px solid #CBD5E1;
+      display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0;
+    }
+    .input-row { display: flex; gap: 8px; }
+    input, select {
+      font-family: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid #CBD5E1; outline: none; background: #fff; color: var(--text-main);
+    }
+    input:focus { border-color: var(--wa-green); }
+    .inp-amt { width: 38%; font-weight: 700; }
+    .inp-note { width: 62%; }
+
+    .chk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px 12px; }
+    .chk-card {
+      background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid #E2E8F0;
+      display: flex; flex-direction: column;
+    }
+    .chk-card.done { opacity: 0.55; }
+    .chk-card img { width: 100%; height: 120px; object-fit: cover; }
+    .chk-body { padding: 8px; font-size: 12px; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
+      background: #111B21; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; z-index: 99; opacity: 0; transition: opacity .2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-badge">💑</div>
+        <div>
+          <h1 id="headerTitle">HomeKeep • LMN Wallet</h1>
+          <p id="headerSub">Couple Cash Ledger</p>
+        </div>
+      </div>
+      <button id="signOutBtn" class="btn btn-sm btn-outline hidden">Sign Out</button>
+    </header>
+
+    <!-- Open in HomeKeep App Banner (always visible when a code is detected) -->
+    <section id="appLaunchBanner" class="app-banner hidden">
+      <div class="code-row">
+        <div>
+          <div style="font-size:10px;color:#64748B;font-weight:700;" id="codeLabel">WALLET CODE</div>
+          <div class="code-val" id="detectedCode">—</div>
+        </div>
+        <button id="copyCodeBtn" class="btn btn-sm btn-outline">📋 Copy Code</button>
+      </div>
+      <a id="openInAppBtn" href="#" class="btn btn-app">📲 Open in HomeKeep App</a>
+    </section>
+
+    <!-- Manual Code Entry (when opened directly without query/path code) -->
+    <section id="manualEntryCard" class="manual-card hidden">
+      <h2>Open Shared LMN Wallet or Checklist</h2>
+      <p>Paste the LMN Wallet code (like <strong>LMN...</strong>) or Checklist code shared with you on WhatsApp.</p>
+      <div class="input-row">
+        <input id="manualCodeInput" type="text" placeholder="Paste code or link..." style="flex:1" />
+        <button id="manualOpenBtn" class="btn btn-primary">Open</button>
+      </div>
+    </section>
+
+    <!-- Google Sign-In Gate for Live Web Mode -->
+    <section id="authCard" class="auth-card hidden">
+      <h3>Use Live in Browser</h3>
+      <p>Sign in with Google to view live entries and add or delete transactions right here—no app install needed.</p>
+      <button id="googleSignInBtn" class="btn btn-primary" style="width:100%;">Continue with Google</button>
+      <div id="domainWarning" class="warn-box"></div>
+    </section>
+
+    <!-- Live LMN Wallet View -->
+    <section id="lmnSection" class="hidden" style="display:flex;flex-direction:column;flex:1;">
+      <div class="summary-card">
+        <div class="summary-grid">
+          <div class="stat-box stat-mine">
+            <div class="stat-label" id="myTotalLabel">I Gave</div>
+            <div class="stat-val" id="myTotalVal">₹0</div>
+          </div>
+          <div class="stat-box stat-partner">
+            <div class="stat-label" id="partnerTotalLabel">Partner Gave</div>
+            <div class="stat-val" id="partnerTotalVal">₹0</div>
+          </div>
+        </div>
+        <div class="net-pill" id="netBalanceText">Settled ✓</div>
+      </div>
+
+      <div id="chatStream" class="chat-stream"></div>
+
+      <div class="composer">
+        <div class="input-row">
+          <input id="amountInput" class="inp-amt" type="number" step="any" min="0" placeholder="Amount" />
+          <input id="noteInput" class="inp-note" type="text" placeholder="Note (optional)..." />
+        </div>
+        <div class="btn-row">
+          <button id="partnerGaveBtn" class="btn btn-outline">↓ Partner Gave</button>
+          <button id="iGaveBtn" class="btn btn-primary">I Gave →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Shared Checklist View (if opened with ?checklist=...) -->
+    <section id="checklistSection" class="hidden" style="flex:1;">
+      <div class="summary-card">
+        <strong id="chkTitle">Shared Checklist</strong>
+        <div id="chkSub" style="font-size:12px;color:#54656F;margin-top:2px;"></div>
+      </div>
+      <div id="chkGrid" class="chk-grid"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import {
+      getFirestore, doc, collection, getDoc, updateDoc, addDoc, deleteDoc,
+      onSnapshot, query, orderBy, arrayUnion, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCx1exH2EGd5Bw4Uveude6aaDmnMj-9wVM",
+      authDomain: "gen-lang-client-0080616262.firebaseapp.com",
+      projectId: "gen-lang-client-0080616262",
+      storageBucket: "gen-lang-client-0080616262.firebasestorage.app",
+      appId: "1:713438404659:android:7114bdd49e79116d860346"
+    };
+    const DATABASE_ID = "ai-studio-android-homekeep-8502e84b-2339-4853-b108-eaf44e3bbe94";
+    const APP_PKG = "com.aistudio.homekeeper.vknrtd";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app, DATABASE_ID);
+    const provider = new GoogleAuthProvider();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function parseTarget() {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash || '';
+      const path = window.location.pathname || '';
+
+      let lmn = params.get('lmnwallet') || params.get('wallet');
+      let chk = params.get('checklist');
+
+      if (!lmn) {
+        const mHash = hash.match(/(?:lmnwallet|wallet)=([A-Za-z0-9_-]{4,64})/i);
+        if (mHash) lmn = mHash[1];
+      }
+      if (!lmn) {
+        const mPath = path.match(/\/lmnwallet\/([A-Za-z0-9_-]{4,64})/i);
+        if (mPath) lmn = mPath[1];
+      }
+      if (!lmn) {
+        const mToken = (hash + ' ' + path).match(/\b(LMN[A-Z0-9]{5,20})\b/i);
+        if (mToken) lmn = mToken[1].toUpperCase();
+      }
+
+      if (!chk) {
+        const cPath = path.match(/\/checklist\/([A-Za-z0-9_-]{4,64})/i);
+        if (cPath) chk = cPath[1];
+      }
+      if (!chk) {
+        const cToken = (hash + ' ' + path).match(/\b(HK[A-Z0-9]{6,20})\b/i);
+        if (cToken) chk = cToken[1].toUpperCase();
+      }
+
+      if (lmn) return { type: 'lmn', code: lmn.trim() };
+      if (chk) return { type: 'checklist', code: chk.trim() };
+      return null;
+    }
+
+    const target = parseTarget();
+    let activeUser = null;
+    let activeWallet = null;
+    let unsubWallet = null;
+    let unsubEntries = null;
+
+    function configureLaunchBanner(t) {
+      if (!t) {
+        document.getElementById('manualEntryCard').classList.remove('hidden');
+        return;
+      }
+      const banner = document.getElementById('appLaunchBanner');
+      banner.classList.remove('hidden');
+      document.getElementById('codeLabel').textContent = t.type === 'lmn' ? 'LMN WALLET CODE' : 'CHECKLIST CODE';
+      document.getElementById('detectedCode').textContent = t.code;
+
+      const hostPath = t.type === 'lmn' ? 'lmnwallet' : 'checklist';
+      const intentUrl = `intent://${hostPath}/${encodeURIComponent(t.code)}#Intent;scheme=homekeep;package=${APP_PKG};end`;
+      const customSchemeUrl = `homekeep://${hostPath}/${encodeURIComponent(t.code)}`;
+      const openBtn = document.getElementById('openInAppBtn');
+      openBtn.href = intentUrl;
+      openBtn.onclick = (e) => {
+        if (!/Android/i.test(navigator.userAgent)) {
+          e.preventDefault();
+          window.location.href = customSchemeUrl;
+        }
+      };
+
+      document.getElementById('copyCodeBtn').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(t.code);
+          showToast(`Copied ${t.code}`);
+        } catch {
+          prompt('Copy code:', t.code);
+        }
+      };
+    }
+
+    document.getElementById('manualOpenBtn').onclick = () => {
+      const raw = document.getElementById('manualCodeInput').value.trim();
+      if (!raw) return;
+      const lmnMatch = raw.match(/\b(LMN[A-Z0-9]{5,20})\b/i);
+      const hkMatch = raw.match(/\b(HK[A-Z0-9]{6,20})\b/i);
+      if (lmnMatch) {
+        window.location.search = `?lmnwallet=${encodeURIComponent(lmnMatch[1].toUpperCase())}`;
+      } else if (hkMatch) {
+        window.location.search = `?checklist=${encodeURIComponent(hkMatch[1].toUpperCase())}`;
+      } else {
+        window.location.search = `?lmnwallet=${encodeURIComponent(raw)}`;
+      }
+    };
+
+    configureLaunchBanner(target);
+
+    if (target) {
+      getRedirectResult(auth).catch(() => {});
+      onAuthStateChanged(auth, async (user) => {
+        activeUser = user;
+        if (unsubWallet) { unsubWallet(); unsubWallet = null; }
+        if (unsubEntries) { unsubEntries(); unsubEntries = null; }
+
+        if (!user) {
+          document.getElementById('authCard').classList.remove('hidden');
+          document.getElementById('signOutBtn').classList.add('hidden');
+          document.getElementById('lmnSection').classList.add('hidden');
+          document.getElementById('checklistSection').classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('authCard').classList.add('hidden');
+        document.getElementById('signOutBtn').classList.remove('hidden');
+
+        if (target.type === 'lmn') {
+          await openLiveLmnWallet(target.code, user);
+        } else {
+          await openLiveChecklist(target.code, user);
+        }
+      });
+    }
+
+    document.getElementById('googleSignInBtn').onclick = async () => {
+      const warn = document.getElementById('domainWarning');
+      warn.style.display = 'none';
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err && err.code === 'auth/unauthorized-domain') {
+          warn.innerHTML =
+            `<strong>One-time Firebase setup needed for browser login:</strong><br/>` +
+            `Add <code>${location.hostname}</code> in Firebase Console → Authentication → Settings → Authorized domains.<br/><br/>` +
+            `Meanwhile, tap the green <strong>"Open in HomeKeep App"</strong> button above to open immediately in the Android app!`;
+          warn.style.display = 'block';
+        } else if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          showToast(err?.message || 'Sign-in failed');
+        }
+      }
+    };
+
+    document.getElementById('signOutBtn').onclick = () => signOut(auth);
+
+    function fmtAmt(val, sym) {
+      const n = Math.abs(Number(val) || 0);
+      return `${sym}${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+    }
+
+    async function openLiveLmnWallet(code, user) {
+      const walletRef = doc(db, 'lmn_wallets', code);
+      try {
+        const snap = await getDoc(walletRef);
+        if (!snap.exists()) {
+          showToast('LMN Wallet not found.');
+          return;
+        }
+        const data = snap.data();
+        const members = Array.isArray(data.memberIds) ? data.memberIds : [];
+        if (!members.includes(user.uid) && data.linkEnabled) {
+          const updateData = { memberIds: arrayUnion(user.uid), updatedAt: serverTimestamp() };
+          if (!data.partnerId && data.ownerId !== user.uid) {
+            updateData.partnerId = user.uid;
+          }
+          await updateDoc(walletRef, updateData);
+        }
+      } catch (err) {
+        showToast(err?.message || 'Unable to join wallet');
+        return;
+      }
+
+      document.getElementById('lmnSection').classList.remove('hidden');
+
+      unsubWallet = onSnapshot(walletRef, (snap) => {
+        if (!snap.exists()) return;
+        activeWallet = { id: snap.id, ...snap.data() };
+        const amIOwner = activeWallet.ownerId === user.uid;
+        const myName = amIOwner ? (activeWallet.ownerName || 'Me') : (activeWallet.partnerName || 'Partner');
+        const otherName = amIOwner ? (activeWallet.partnerName || 'Partner') : (activeWallet.ownerName || 'Owner');
+        document.getElementById('headerTitle').textContent = activeWallet.title || 'LMN Wallet';
+        document.getElementById('headerSub').textContent = `${myName} & ${otherName}`;
+        document.getElementById('myTotalLabel').textContent = 'I Gave';
+        document.getElementById('partnerTotalLabel').textContent = `${otherName} Gave`;
+        document.getElementById('partnerGaveBtn').textContent = `↓ ${otherName} Gave`;
+      });
+
+      const entriesRef = collection(db, 'lmn_wallets', code, 'entries');
+      const q = query(entriesRef, orderBy('entryTimeMillis', 'asc'));
+      unsubEntries = onSnapshot(q, (snap) => {
+        const entries = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLmnEntries(entries, user.uid);
+      });
+    }
+
+    function renderLmnEntries(entries, uid) {
+      const w = activeWallet || { ownerId: '', ownerName: 'Owner', partnerName: 'Partner', currencySymbol: '₹' };
+      const sym = w.currencySymbol || '₹';
+      const amIOwner = w.ownerId === uid;
+      const myRole = amIOwner ? 'OWNER' : 'PARTNER';
+      const otherName = amIOwner ? (w.partnerName || 'Partner') : (w.ownerName || 'Owner');
+
+      let myTotal = 0;
+      let partnerTotal = 0;
+      const stream = document.getElementById('chatStream');
+      stream.innerHTML = '';
+
+      entries.forEach((e) => {
+        const isMine = e.payerRole === myRole;
+        const amt = Number(e.amount) || 0;
+        if (isMine) myTotal += amt; else partnerTotal += amt;
+
+        const row = document.createElement('div');
+        row.className = `bubble-row ${isMine ? 'mine' : 'partner'}`;
+
+        const ts = e.entryTimeMillis ? new Date(e.entryTimeMillis).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        row.innerHTML = `
+          <div class="bubble">
+            <div class="bubble-who">${isMine ? 'I Gave' : `${escapeHtml(otherName)} Gave`}</div>
+            <div class="bubble-amt">${escapeHtml(fmtAmt(amt, sym))}</div>
+            ${e.note ? `<div class="bubble-note">${escapeHtml(e.note)}</div>` : ''}
+            <div class="bubble-meta">
+              <span>${escapeHtml(ts)}</span>
+              <button class="bubble-del" title="Delete entry">Delete</button>
+            </div>
+          </div>
+        `;
+        row.querySelector('.bubble-del').onclick = async (ev) => {
+          ev.stopPropagation();
+          if (!confirm(`Delete ${fmtAmt(amt, sym)} entry?`)) return;
+          try {
+            await deleteDoc(doc(db, 'lmn_wallets', w.id, 'entries', e.id));
+            showToast('Entry deleted');
+          } catch (err) {
+            showToast(err?.message || 'Delete failed');
+          }
+        };
+        stream.appendChild(row);
+      });
+
+      document.getElementById('myTotalVal').textContent = fmtAmt(myTotal, sym);
+      document.getElementById('partnerTotalVal').textContent = fmtAmt(partnerTotal, sym);
+
+      const diff = myTotal - partnerTotal;
+      const netEl = document.getElementById('netBalanceText');
+      if (Math.abs(diff) < 0.01) {
+        netEl.textContent = 'All Settled ✓';
+      } else if (diff > 0) {
+        netEl.textContent = `You gave ${fmtAmt(diff, sym)} more`;
+      } else {
+        netEl.textContent = `${otherName} gave ${fmtAmt(-diff, sym)} more`;
+      }
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    async function sendLmnEntry(asMe) {
+      if (!activeWallet || !activeUser) return;
+      const amtEl = document.getElementById('amountInput');
+      const noteEl = document.getElementById('noteInput');
+      const amt = parseFloat(amtEl.value);
+      if (!amt || amt <= 0) {
+        showToast('Enter an amount > 0');
+        return;
+      }
+      const amIOwner = activeWallet.ownerId === activeUser.uid;
+      const role = asMe ? (amIOwner ? 'OWNER' : 'PARTNER') : (amIOwner ? 'PARTNER' : 'OWNER');
+      try {
+        await addDoc(collection(db, 'lmn_wallets', activeWallet.id, 'entries'), {
+          walletId: activeWallet.id,
+          ownerId: activeWallet.ownerId,
+          createdByUid: activeUser.uid,
+          createdByName: activeUser.displayName || activeUser.email || 'Partner',
+          payerRole: role,
+          amount: amt,
+          note: noteEl.value.trim(),
+          entryTimeMillis: Date.now(),
+          allowLinkView: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        amtEl.value = '';
+        noteEl.value = '';
+      } catch (err) {
+        showToast(err?.message || 'Could not add entry');
+      }
+    }
+
+    document.getElementById('iGaveBtn').onclick = () => sendLmnEntry(true);
+    document.getElementById('partnerGaveBtn').onclick = () => sendLmnEntry(false);
+
+    async function openLiveChecklist(code, user) {
+      const boardRef = doc(db, 'shared_checklists', code);
+      try {
+        const snap = await getDoc(boardRef);
+        if (!snap.exists()) {
+          showToast('Checklist not found.');
+          return;
+        }
+        const b = snap.data();
+        if (b.isActive && (!Array.isArray(b.memberIds) || !b.memberIds.includes(user.uid))) {
+          await updateDoc(boardRef, { memberIds: arrayUnion(user.uid), updatedAt: serverTimestamp() });
+        }
+        document.getElementById('headerTitle').textContent = b.title || 'Shared Checklist';
+        document.getElementById('headerSub').textContent = `Share Code: ${code}`;
+        document.getElementById('chkTitle').textContent = b.title || 'Shared Checklist';
+        document.getElementById('chkSub').textContent = `Live Checklist • ${code}`;
+        document.getElementById('checklistSection').classList.remove('hidden');
+
+        onSnapshot(collection(db, 'shared_checklists', code, 'items'), (itemsSnap) => {
+          const grid = document.getElementById('chkGrid');
+          grid.innerHTML = '';
+          itemsSnap.docs.forEach((d) => {
+            const it = d.data();
+            const card = document.createElement('div');
+            card.className = `chk-card ${it.checked ? 'done' : ''}`;
+            const imgHtml = it.imageBase64
+              ? `<img src="${it.imageBase64.startsWith('data:') ? it.imageBase64 : 'data:image/jpeg;base64,' + it.imageBase64}" alt="" />`
+              : `<div style="padding:18px 10px;background:#F1F5F9;font-size:13px;font-weight:600;">📝 ${escapeHtml(it.caption || 'Note')}</div>`;
+            card.innerHTML = `
+              ${imgHtml}
+              <div class="chk-body">
+                <span>${escapeHtml(it.caption || it.category || '')}</span>
+                <button class="btn btn-sm btn-outline">${it.checked ? '✓' : 'Mark'}</button>
+              </div>
+            `;
+            card.querySelector('button').onclick = async () => {
+              try {
+                await updateDoc(doc(db, 'shared_checklists', code, 'items', d.id), {
+                  checked: !it.checked,
+                  checkedAtMillis: !it.checked ? Date.now() : 0,
+                  updatedByUid: user.uid,
+                  updatedByName: user.displayName || 'Partner',
+                  updatedAt: serverTimestamp()
+                });
+              } catch (err) {
+                showToast(err?.message || 'Cannot update item');
+              }
+            };
+            grid.appendChild(card);
+          });
+        });
+      } catch (err) {
+        showToast(err?.message || 'Unable to load checklist');
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

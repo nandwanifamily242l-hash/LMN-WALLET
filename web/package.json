@@ -1,0 +1,13 @@
+{
+  "name": "homekeep-web",
+  "version": "1.0.0",
+  "description": "Companion web application for HomeKeep household management",
+  "scripts": {
+    "start": "npx serve . -p 8000",
+    "deploy:firebase": "firebase deploy --only hosting",
+    "deploy:vercel": "npx vercel deploy --prod"
+  },
+  "keywords": ["household", "homekeep", "tasks", "habits", "firebase"],
+  "author": "HomeKeep Team",
+  "license": "MIT"
+}

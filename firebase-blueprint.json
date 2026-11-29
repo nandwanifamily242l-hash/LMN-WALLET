@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "HouseholdTask": {
+      "title": "HouseholdTask",
+      "description": "Represents a household task assigned to an area and optional family member or helper.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "area": { "type": "string" },
+        "assignedToName": { "type": "string" },
+        "assignedToPhone": { "type": "string" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "isCompleted": { "type": "boolean" },
+        "dueDate": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "tags": { "type": "array" },
+        "subtasks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "area", "createdAt"]
+    },
+    "HouseArea": {
+      "title": "HouseArea",
+      "description": "Represents an area or zone in the house.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "iconName": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "createdAt"]
+    },
+    "HouseholdHabit": {
+      "title": "HouseholdHabit",
+      "description": "Represents a daily or recurring household habit with streak tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "area": { "type": "string" },
+        "frequency": { "type": "string" },
+        "streak": { "type": "integer" },
+        "lastCompletedDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "createdAt"]
+    },
+    "AreaPhoto": {
+      "title": "AreaPhoto",
+      "description": "Represents photos saved for specific areas of the house.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "area": { "type": "string" },
+        "caption": { "type": "string" },
+        "category": { "type": "string" },
+        "notes": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "videoUrls": { "type": "array", "items": { "type": "string" } },
+        "imageBase64": { "type": "string" },
+        "imagesBase64": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "area", "imageBase64", "createdAt"]
+    },
+    "ChecklistItem": {
+      "title": "ChecklistItem",
+      "description": "Represents a text-note or photo-based checklist item organized by category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "caption": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "checked": { "type": "boolean" },
+        "checkedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "createdAt"]
+    },
+    "ChecklistCategory": {
+      "title": "ChecklistCategory",
+      "description": "Represents a custom category for organizing checklist photos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "createdAt"]
+    },
+    "SharedChecklist": {
+      "title": "SharedChecklist",
+      "description": "Represents a shareable collaborative photo checklist accessible via link or share code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "title": { "type": "string" },
+        "shareCode": { "type": "string" },
+        "scopeCategory": { "type": "string" },
+        "allowMark": { "type": "boolean" },
+        "allowAddEdit": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "shareCode", "isActive", "memberIds", "createdAt"]
+    },
+    "SharedChecklistItem": {
+      "title": "SharedChecklistItem",
+      "description": "Represents a text-note or photo checklist item inside a shared collaborative checklist.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "shareCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "category": { "type": "string" },
+        "caption": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "checked": { "type": "boolean" },
+        "checkedAtMillis": { "type": "integer" },
+        "allowLinkView": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shareCode", "ownerId", "createdByUid", "category", "createdAt"]
+    },
+    "WalletExpense": {
+      "title": "WalletExpense",
+      "description": "Represents a daily expense logged by the user with category and date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "note": { "type": "string" },
+        "expenseDate": { "type": "string" },
+        "expenseTimeMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "amount", "category", "expenseDate", "createdAt"]
+    },
+    "WalletConfig": {
+      "title": "WalletConfig",
+      "description": "Represents the user's wallet budget balance, currency symbol, and custom expense categories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "totalBalance": { "type": "number" },
+        "currencySymbol": { "type": "string" },
+        "customCategories": { "type": "array", "items": { "type": "string" } },
+        "hiddenDefaultCategories": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "totalBalance", "currencySymbol", "createdAt"]
+    },
+    "LmnWallet": {
+      "title": "LmnWallet",
+      "description": "Shared two-person ledger between partners tracking money given to each other.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "partnerId": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "title": { "type": "string" },
+        "shareCode": { "type": "string" },
+        "currencySymbol": { "type": "string" },
+        "linkEnabled": { "type": "boolean" },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "partnerName", "title", "shareCode", "currencySymbol", "linkEnabled", "memberIds", "createdAt"]
+    },
+    "LmnWalletEntry": {
+      "title": "LmnWalletEntry",
+      "description": "An individual given/received money entry inside a shared LMN Wallet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "walletId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "payerRole": { "type": "string", "enum": ["OWNER", "PARTNER"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string" },
+        "entryTimeMillis": { "type": "integer" },
+        "allowLinkView": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["walletId", "ownerId", "createdByUid", "payerRole", "amount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/HouseholdTask" },
+      "description": "User specific household tasks categorized by house area."
+    },
+    "/users/{userId}/areas/{areaId}": {
+      "schema": { "$ref": "#/entities/HouseArea" },
+      "description": "Custom house areas or rooms defined by the user."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HouseholdHabit" },
+      "description": "Recurring daily household habits and streaks."
+    },
+    "/users/{userId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/AreaPhoto" },
+      "description": "User photos stored for specific areas and rooms of the house."
+    },
+    "/users/{userId}/checklist_items/{itemId}": {
+      "schema": { "$ref": "#/entities/ChecklistItem" },
+      "description": "User photo checklist items organized by category."
+    },
+    "/users/{userId}/checklist_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ChecklistCategory" },
+      "description": "Custom categories for the photo checklist."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/WalletExpense" },
+      "description": "User daily expenses tracked in the Wallet tab."
+    },
+    "/users/{userId}/wallet_config/{configId}": {
+      "schema": { "$ref": "#/entities/WalletConfig" },
+      "description": "User wallet balance settings and custom expense categories."
+    },
+    "/shared_checklists/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedChecklist" },
+      "description": "Collaborative photo checklists shared via deep link or share code."
+    },
+    "/shared_checklists/{shareId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SharedChecklistItem" },
+      "description": "Photo items belonging to a shared collaborative checklist."
+    },
+    "/lmn_wallets/{walletId}": {
+      "schema": { "$ref": "#/entities/LmnWallet" },
+      "description": "Shared partner ledger tracking money given between husband and wife."
+    },
+    "/lmn_wallets/{walletId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LmnWalletEntry" },
+      "description": "Entries inside a shared LMN Wallet."
+    }
+  }
+}
