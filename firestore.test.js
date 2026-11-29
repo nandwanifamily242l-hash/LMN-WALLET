@@ -564,10 +564,37 @@ test("LMN Wallet: owner creates, partner joins via link and can add/edit/delete 
   }));
   await assertSucceeds(bobWalletRef.collection("entries").doc("e_1").delete());
 
-  // Bob cannot delete Alice's wallet document itself
-  await assertFails(bobWalletRef.delete());
+  // Public unauthenticated link visitor (e.g. partner in browser without sign-in) can read, add, edit, and delete when linkEnabled == true
+  const publicDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+  await assertSucceeds(publicDb.collection("lmn_wallets").doc(walletId).get());
+  await assertSucceeds(publicDb.collection("lmn_wallets").doc(walletId).collection("entries").get());
+  const pubEntryRef = publicDb.collection("lmn_wallets").doc(walletId).collection("entries").doc("e_pub");
+  await assertSucceeds(pubEntryRef.set({
+    walletId: walletId,
+    ownerId: "alice",
+    createdByUid: "public_link",
+    createdByName: "Partner",
+    payerRole: "PARTNER",
+    amount: 250,
+    note: "Public web entry",
+    entryTimeMillis: 1732870008000,
+    allowLinkView: true,
+    createdAt: new Date(Date.now() - 400),
+    updatedAt: new Date(Date.now() - 400)
+  }));
+  await assertSucceeds(pubEntryRef.update({ amount: 300, updatedAt: new Date(Date.now() - 300) }));
+  await assertSucceeds(pubEntryRef.delete());
 
-  // Charlie (not a member) cannot add or delete entries
+  // Cannot enumerate/list all wallets publicly
+  await assertFails(publicDb.collection("lmn_wallets").get());
+  // Cannot delete Alice's wallet document itself
+  await assertFails(bobWalletRef.delete());
+  await assertFails(publicDb.collection("lmn_wallets").doc(walletId).delete());
+
+  // When Alice disables linkEnabled, public and non-member Charlie are strictly blocked
+  await assertSucceeds(walletRef.update({ linkEnabled: false, updatedAt: new Date(Date.now() - 200) }));
+  await assertFails(publicDb.collection("lmn_wallets").doc(walletId).get());
+  await assertFails(publicDb.collection("lmn_wallets").doc(walletId).collection("entries").get());
   await assertFails(
     charlieDb.collection("lmn_wallets").doc(walletId).collection("entries").doc("e_3").set({
       walletId: walletId,
@@ -579,8 +606,8 @@ test("LMN Wallet: owner creates, partner joins via link and can add/edit/delete 
       note: "Intruder",
       entryTimeMillis: 1732870009000,
       allowLinkView: true,
-      createdAt: new Date(Date.now() - 500),
-      updatedAt: new Date(Date.now() - 500)
+      createdAt: new Date(Date.now() - 100),
+      updatedAt: new Date(Date.now() - 100)
     })
   );
   await assertFails(charlieDb.collection("lmn_wallets").doc(walletId).collection("entries").doc("e_2").delete());

@@ -177,8 +177,13 @@ service cloud.firestore {
     }
 
     function isLmnWalletMember(walletId) {
-      return getLmnWallet(walletId).ownerId == request.auth.uid ||
-             (getLmnWallet(walletId).linkEnabled == true && request.auth.uid in getLmnWallet(walletId).memberIds);
+      return isSignedIn() &&
+             (getLmnWallet(walletId).ownerId == request.auth.uid ||
+              (getLmnWallet(walletId).linkEnabled == true && request.auth.uid in getLmnWallet(walletId).memberIds));
+    }
+
+    function isLmnWalletPublicOrMember(walletId) {
+      return getLmnWallet(walletId).linkEnabled == true || isLmnWalletMember(walletId);
     }
 
     function getSharedChecklist(shareId) {
@@ -434,10 +439,11 @@ service cloud.firestore {
     }
 
     match /lmn_wallets/{walletId} {
-      allow get: if isSignedIn() && isValidId(walletId) &&
-                    (resource.data.ownerId == request.auth.uid ||
-                     request.auth.uid in resource.data.memberIds ||
-                     resource.data.linkEnabled == true);
+      allow get: if isValidId(walletId) &&
+                    (resource.data.linkEnabled == true ||
+                     (isSignedIn() &&
+                      (resource.data.ownerId == request.auth.uid ||
+                       request.auth.uid in resource.data.memberIds)));
 
       allow list: if isSignedIn() &&
                      request.auth.uid in resource.data.memberIds;
@@ -461,13 +467,13 @@ service cloud.firestore {
                          (resource.data.ownerId == request.auth.uid &&
                           resource.data.ownerId in request.resource.data.memberIds &&
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'ownerName', 'partnerName', 'partnerId', 'currencySymbol', 'linkEnabled', 'memberIds', 'updatedAt'])) ||
-                         // Partner joins shared LMN Wallet via link/code
+                         // Partner joins shared LMN Wallet via link
                          (resource.data.linkEnabled == true &&
                           request.auth.uid in request.resource.data.memberIds &&
                           request.resource.data.memberIds.hasAll(resource.data.memberIds) &&
                           (request.resource.data.partnerId == request.auth.uid || request.resource.data.partnerId == resource.data.partnerId) &&
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'partnerId', 'partnerName', 'updatedAt'])) ||
-                         // Partner updates display names or currency while member
+                         // Partner updates display name while member
                          (resource.data.linkEnabled == true &&
                           request.auth.uid in resource.data.memberIds &&
                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['partnerName', 'updatedAt'])) ||
@@ -483,33 +489,32 @@ service cloud.firestore {
                        resource.data.ownerId == request.auth.uid;
 
       match /entries/{entryId} {
-        allow get: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
-                      isLmnWalletMember(walletId);
+        allow get: if isValidId(walletId) && isValidId(entryId) &&
+                      isLmnWalletPublicOrMember(walletId);
 
-        allow list: if isSignedIn() &&
-                       resource.data.walletId == walletId &&
-                       resource.data.allowLinkView == true;
+        allow list: if isValidId(walletId) &&
+                       isLmnWalletPublicOrMember(walletId);
 
-        allow create: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+        allow create: if isValidId(walletId) && isValidId(entryId) &&
                          isValidLmnWalletEntry(request.resource.data, walletId) &&
-                         request.resource.data.createdByUid == request.auth.uid &&
                          request.resource.data.ownerId == getLmnWallet(walletId).ownerId &&
                          request.resource.data.keys().hasAll(['walletId', 'ownerId', 'createdByUid', 'payerRole', 'amount', 'createdAt']) &&
                          request.resource.data.keys().hasOnly(['walletId', 'ownerId', 'createdByUid', 'createdByName', 'payerRole', 'amount', 'note', 'entryTimeMillis', 'allowLinkView', 'createdAt', 'updatedAt']) &&
                          request.resource.data.createdAt is timestamp &&
-                         isLmnWalletMember(walletId);
+                         (getLmnWallet(walletId).linkEnabled == true ||
+                          (isLmnWalletMember(walletId) && request.resource.data.createdByUid == request.auth.uid));
 
-        allow update: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
+        allow update: if isValidId(walletId) && isValidId(entryId) &&
                          isValidLmnWalletEntry(request.resource.data, walletId) &&
                          request.resource.data.walletId == resource.data.walletId &&
                          request.resource.data.ownerId == resource.data.ownerId &&
                          request.resource.data.createdByUid == resource.data.createdByUid &&
                          request.resource.data.createdAt == resource.data.createdAt &&
-                         isLmnWalletMember(walletId) &&
+                         isLmnWalletPublicOrMember(walletId) &&
                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payerRole', 'amount', 'note', 'entryTimeMillis', 'updatedAt']);
 
-        allow delete: if isSignedIn() && isValidId(walletId) && isValidId(entryId) &&
-                         isLmnWalletMember(walletId);
+        allow delete: if isValidId(walletId) && isValidId(entryId) &&
+                         isLmnWalletPublicOrMember(walletId);
       }
     }
   }

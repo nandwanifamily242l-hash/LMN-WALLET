@@ -511,20 +511,15 @@ object ShareUtils {
         gitHubPagesBaseUrl: String? = null
     ): String {
         val cleanBase = normalizeGitHubPagesBaseUrl(gitHubPagesBaseUrl)
-        val hasPagesLink = cleanBase.isNotBlank()
-        val pagesLink = if (hasPagesLink) "$cleanBase/?lmnwallet=${shareCode.trim()}" else ""
+        val pagesLink = if (cleanBase.isNotBlank()) {
+            "$cleanBase/?lmnwallet=${shareCode.trim()}"
+        } else {
+            buildLmnWalletWebLink(shareCode)
+        }
         return buildString {
             append("💑 *$title* ($ownerName & $partnerName)\n")
-            append("Track what I gave you & what you gave me — both of us can add or delete entries anytime!\n\n")
-            if (hasPagesLink) {
-                append("🔗 *Tap Link to Open:* $pagesLink\n")
-            }
-            append("🔑 *Wallet Code:* $shareCode\n\n")
-            append("👉 To open in HomeKeep app:\n")
-            if (hasPagesLink) {
-                append("• Tap the link above directly, OR\n")
-            }
-            append("• Open HomeKeep → *LMN Wallet* tab → *Join Link / Code* → paste *$shareCode*")
+            append("Tap this public link to view & add/delete entries live:\n")
+            append(pagesLink)
         }
     }
 
@@ -537,7 +532,7 @@ object ShareUtils {
         try {
             val safeBase = wallet.title.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').ifBlank { "LMN_Wallet" }.take(28)
             val cacheDir = java.io.File(context.cacheDir, "lmn_wallet").apply { mkdirs() }
-            val htmlFile = java.io.File(cacheDir, "HomeKeep_${safeBase}_${wallet.shareCode}.html")
+            val htmlFile = java.io.File(cacheDir, "${safeBase}.html")
 
             fun esc(s: String): String = s
                 .replace("&", "&amp;")
@@ -571,9 +566,14 @@ object ShareUtils {
 
             val intentLink = "intent://lmnwallet/${wallet.shareCode}#Intent;scheme=homekeep;package=${context.packageName};end"
             val appLink = buildLmnWalletAppLink(wallet.shareCode)
+            val initialEntriesJson = entries.joinToString(",") { e ->
+                val safeNote = e.note.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+                val safeId = e.id.replace("\\", "\\\\").replace("\"", "\\\"")
+                """{"id":"$safeId","payerRole":"${e.payerRole}","amount":${e.amount},"note":"$safeNote","entryTimeMillis":${e.entryTimeMillis}}"""
+            }
 
             val bubblesHtml = if (entries.isEmpty()) {
-                "<p style='text-align:center;color:#64748B;padding:24px;'>No entries yet. Open in HomeKeep to add the first entry!</p>"
+                "<p style='text-align:center;color:#64748B;padding:24px;'>No entries yet. Add your first entry below!</p>"
             } else {
                 entries.joinToString("\n") { e ->
                     val isRight = e.payerRole == myRole
@@ -605,53 +605,150 @@ object ShareUtils {
                   <style>
                     *{box-sizing:border-box;margin:0;padding:0}
                     body{font-family:system-ui,-apple-system,sans-serif;background:#EFEAE2;color:#111B21;max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
-                    header{background:#075E54;color:#fff;padding:16px}
-                    h1{font-size:18px;font-weight:800}
+                    header{background:#075E54;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+                    h1{font-size:16px;font-weight:800}
                     .sub{font-size:12px;opacity:.85;margin-top:2px}
-                    .card{background:#fff;margin:10px 12px;border-radius:14px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+                    .app-pill{background:#25D366;color:#052E16;padding:7px 11px;border-radius:999px;font-weight:800;font-size:11px;text-decoration:none;white-space:nowrap}
+                    .card{background:#fff;margin:10px 12px 6px;border-radius:14px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07)}
                     .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
                     .box{padding:8px 10px;border-radius:10px}
                     .b1{background:#ECFDF5}.b2{background:#EFF6FF}
-                    .lbl{font-size:11px;color:#54656F}.val{font-size:18px;font-weight:800}
+                    .lbl{font-size:11px;color:#54656F;font-weight:600}.val{font-size:18px;font-weight:800}
                     .net{background:#F1F5F9;color:#075E54;text-align:center;font-weight:800;font-size:13px;padding:8px;border-radius:10px}
-                    .actions{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-                    .btn{display:block;width:100%;text-align:center;padding:12px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;border:none;cursor:pointer}
-                    .btn-go{background:#25D366;color:#052E16}
-                    .btn-copy{background:#F8FAFC;color:#075E54;border:1px solid #CBD5E1;font-size:13px}
-                    .stream{padding:8px 12px 24px;display:flex;flex-direction:column;gap:8px}
+                    .stream{flex:1;padding:8px 12px 16px;display:flex;flex-direction:column;gap:8px}
                     .row{display:flex}.row.right{justify-content:flex-end}.row.left{justify-content:flex-start}
-                    .bubble{max-width:80%;padding:9px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+                    .bubble{max-width:82%;padding:9px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
                     .row.right .bubble{background:#D9FDD3;border-top-right-radius:4px}
                     .row.left .bubble{background:#fff;border-top-left-radius:4px}
                     .who{font-size:11px;font-weight:800;color:#128C7E}.row.left .who{color:#2563EB}
                     .amt{font-size:18px;font-weight:800;margin-top:2px}
                     .note{font-size:13px;margin-top:2px}
-                    .time{font-size:10px;color:#64748B;margin-top:4px;text-align:right}
+                    .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;font-size:10px;color:#64748B}
+                    .del{background:none;border:none;color:#DC2626;font-size:11px;font-weight:700;cursor:pointer}
+                    .composer{background:#fff;padding:10px 12px;border-top:1px solid #CBD5E1;display:flex;flex-direction:column;gap:8px;position:sticky;bottom:0}
+                    .inps{display:flex;gap:8px}
+                    input{padding:10px;border-radius:10px;border:1px solid #CBD5E1;font-size:14px}
+                    .btns{display:flex;gap:8px}
+                    .b{flex:1;padding:10px;border-radius:10px;font-weight:700;font-size:13px;border:none;cursor:pointer}
+                    .b-out{background:#fff;border:1px solid #CBD5E1;color:#075E54}
+                    .b-go{background:#128C7E;color:#fff}
                   </style>
                 </head>
                 <body>
                   <header>
-                    <h1>💑 ${esc(wallet.title)}</h1>
-                    <div class='sub'>${esc(myName)} & ${esc(otherName)} • Code: <strong>${esc(wallet.shareCode)}</strong></div>
+                    <div>
+                      <h1>💑 ${esc(wallet.title)}</h1>
+                      <div class='sub'>${esc(wallet.ownerName)} & ${esc(wallet.partnerName)}</div>
+                    </div>
+                    <a class='app-pill' href='${esc(intentLink)}' onclick="setTimeout(function(){window.location.href='${esc(appLink)}';},350);">Open App</a>
                   </header>
                   <div class='card'>
                     <div class='grid'>
-                      <div class='box b1'><div class='lbl'>${esc(wallet.ownerName)} Gave</div><div class='val'>${esc(sym)}${fmt.format(ownerTotal)}</div></div>
-                      <div class='box b2'><div class='lbl'>${esc(wallet.partnerName)} Gave</div><div class='val'>${esc(sym)}${fmt.format(partnerTotal)}</div></div>
+                      <div class='box b1'><div class='lbl' id='lblMine'>I Gave (${esc(otherName)})</div><div class='val' id='valMine'>${esc(sym)}${fmt.format(partnerTotal)}</div></div>
+                      <div class='box b2'><div class='lbl' id='lblOther'>${esc(wallet.ownerName)} Gave</div><div class='val' id='valOther'>${esc(sym)}${fmt.format(ownerTotal)}</div></div>
                     </div>
-                    <div class='net'>${esc(netText)}</div>
-                    <div class='actions'>
-                      <a class='btn btn-go' href='${esc(intentLink)}' onclick="setTimeout(function(){window.location.href='${esc(appLink)}';},350);">📲 Open Live in HomeKeep App</a>
-                      <button type='button' class='btn btn-copy' onclick="copyCode()">🔑 Copy Wallet Code: ${esc(wallet.shareCode)}</button>
+                    <div class='net' id='netTxt'>${esc(netText)}</div>
+                  </div>
+                  <div class='stream' id='stream'>$bubblesHtml</div>
+                  <div class='composer'>
+                    <div class='inps'>
+                      <input id='amt' type='number' step='any' min='0' placeholder='Amount' style='width:38%;font-weight:700' />
+                      <input id='note' type='text' placeholder='Note (optional)...' style='width:62%' />
+                    </div>
+                    <div class='btns'>
+                      <button type='button' class='b b-out' onclick='addEntry(false)'>↓ ${esc(wallet.ownerName)} Gave</button>
+                      <button type='button' class='b b-go' onclick='addEntry(true)'>I Gave →</button>
                     </div>
                   </div>
-                  <div class='stream'>$bubblesHtml</div>
                   <script>
-                    function copyCode(){
-                      var code='${esc(wallet.shareCode)}';
-                      if(navigator.clipboard){navigator.clipboard.writeText(code).then(function(){alert('Copied Wallet Code: '+code);});}
-                      else{prompt('Copy Wallet Code:',code);}
+                    var DB_BASE='https://firestore.googleapis.com/v1/projects/gen-lang-client-0080616262/databases/ai-studio-android-homekeep-8502e84b-2339-4853-b108-eaf44e3bbe94/documents';
+                    var WID='${esc(wallet.shareCode)}';
+                    var OID='${esc(wallet.ownerId)}';
+                    var ONAME='${esc(wallet.ownerName)}';
+                    var PNAME='${esc(wallet.partnerName)}';
+                    var SYM='${esc(sym)}';
+                    var entries=[$initialEntriesJson];
+
+                    function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+                    function fmtNum(n){return SYM+Math.abs(Number(n)||0).toLocaleString(undefined,{maximumFractionDigits:2});}
+                    function render(){
+                      var mine=0,other=0,html='';
+                      entries.sort(function(a,b){return (a.entryTimeMillis||0)-(b.entryTimeMillis||0);});
+                      entries.forEach(function(e){
+                        var isMine=(e.payerRole==='PARTNER');
+                        var amt=Number(e.amount)||0;
+                        if(isMine)mine+=amt;else other+=amt;
+                        var who=isMine?('I Gave ('+PNAME+')'):(ONAME+' Gave');
+                        var dt=e.entryTimeMillis?new Date(e.entryTimeMillis).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+                        html+='<div class="row '+(isMine?'right':'left')+'"><div class="bubble">'
+                          +'<div class="who">'+escHtml(who)+'</div>'
+                          +'<div class="amt">'+escHtml(fmtNum(amt))+'</div>'
+                          +(e.note?'<div class="note">'+escHtml(e.note)+'</div>':'')
+                          +'<div class="meta"><span>'+escHtml(dt)+'</span>'
+                          +(e.id?'<button class="del" onclick="delEntry(\''+escHtml(e.id)+'\')">Delete</button>':'')
+                          +'</div></div></div>';
+                      });
+                      document.getElementById('stream').innerHTML=html||'<p style="text-align:center;color:#64748B;padding:24px;">No entries yet.</p>';
+                      document.getElementById('valMine').textContent=fmtNum(mine);
+                      document.getElementById('valOther').textContent=fmtNum(other);
+                      var diff=mine-other;
+                      document.getElementById('netTxt').textContent=Math.abs(diff)<0.01?'All Settled ✓':(diff>0?'You gave '+fmtNum(diff)+' more':ONAME+' gave '+fmtNum(-diff)+' more');
                     }
+                    function parseDoc(d){
+                      var f=d.fields||{};
+                      var id=d.name.split('/').pop();
+                      var amt=f.amount?(f.amount.doubleValue!==undefined?Number(f.amount.doubleValue):Number(f.amount.integerValue||0)):0;
+                      return {
+                        id:id,
+                        payerRole:(f.payerRole&&f.payerRole.stringValue)||'OWNER',
+                        amount:amt,
+                        note:(f.note&&f.note.stringValue)||'',
+                        entryTimeMillis:f.entryTimeMillis?Number(f.entryTimeMillis.integerValue||f.entryTimeMillis.doubleValue||0):0
+                      };
+                    }
+                    function syncLive(){
+                      fetch(DB_BASE+'/lmn_wallets/'+encodeURIComponent(WID)+'/entries?pageSize=200')
+                        .then(function(r){return r.ok?r.json():null;})
+                        .then(function(data){
+                          if(data && Array.isArray(data.documents)){
+                            entries=data.documents.map(parseDoc);
+                            render();
+                          }
+                        }).catch(function(){});
+                    }
+                    function addEntry(asMe){
+                      var amtEl=document.getElementById('amt'), noteEl=document.getElementById('note');
+                      var amt=parseFloat(amtEl.value);
+                      if(!amt||amt<=0){alert('Enter amount > 0');return;}
+                      var role=asMe?'PARTNER':'OWNER';
+                      var now=new Date().toISOString();
+                      var body={fields:{
+                        walletId:{stringValue:WID},
+                        ownerId:{stringValue:OID},
+                        createdByUid:{stringValue:'public_link'},
+                        createdByName:{stringValue:asMe?PNAME:ONAME},
+                        payerRole:{stringValue:role},
+                        amount:{doubleValue:amt},
+                        note:{stringValue:noteEl.value.trim()},
+                        entryTimeMillis:{integerValue:String(Date.now())},
+                        allowLinkView:{booleanValue:true},
+                        createdAt:{timestampValue:now},
+                        updatedAt:{timestampValue:now}
+                      }};
+                      fetch(DB_BASE+'/lmn_wallets/'+encodeURIComponent(WID)+'/entries',{
+                        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+                      }).then(function(r){
+                        if(!r.ok)throw new Error('HTTP '+r.status);
+                        amtEl.value='';noteEl.value='';syncLive();
+                      }).catch(function(err){alert('Could not save: '+err.message);});
+                    }
+                    function delEntry(id){
+                      if(!confirm('Delete this entry?'))return;
+                      fetch(DB_BASE+'/lmn_wallets/'+encodeURIComponent(WID)+'/entries/'+encodeURIComponent(id),{method:'DELETE'})
+                        .then(function(r){if(r.ok)syncLive();});
+                    }
+                    syncLive();
+                    setInterval(syncLive, 5000);
                   </script>
                 </body>
                 </html>
@@ -667,15 +764,15 @@ object ShareUtils {
                 type = "text/html"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 putExtra(Intent.EXTRA_SUBJECT, "LMN Wallet: ${wallet.title}")
-                putExtra(Intent.EXTRA_TEXT, "Open this file to see our LMN Wallet & jump into HomeKeep (Code: ${wallet.shareCode}).")
+                putExtra(Intent.EXTRA_TEXT, "Open this file to view & add/delete entries in our LMN Wallet.")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            val chooser = Intent.createChooser(sendIntent, "Send LMN Wallet Card (.html)").apply {
+            val chooser = Intent.createChooser(sendIntent, "Send Live LMN Wallet").apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)
         } catch (e: Exception) {
-            Toast.makeText(context, "Could not export LMN card: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Could not share LMN Wallet: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 

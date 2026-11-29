@@ -131,12 +131,12 @@ fun LmnWalletView(
 
     val currentEntries = (entriesState as? UiState.Success)?.data ?: emptyList()
 
-    // Auto-show Share Link popup right after creating a new LMN Wallet
+    // Auto-show Share popup right after creating a new LMN Wallet
     justCreatedWallet?.let { created ->
         LmnShareWalletDialog(
             wallet = created,
             onDismiss = { viewModel.dismissJustCreatedLmnWallet() },
-            onShareWhatsApp = { savedPagesUrl ->
+            onShareWhatsAppLink = { savedPagesUrl ->
                 val msg = ShareUtils.formatLmnWalletShareMessage(
                     title = created.title,
                     ownerName = created.ownerName,
@@ -152,14 +152,8 @@ fun LmnWalletView(
             onCopyLink = { savedPagesUrl ->
                 copyText(
                     context,
-                    ShareUtils.formatLmnWalletShareMessage(
-                        title = created.title,
-                        ownerName = created.ownerName,
-                        partnerName = created.partnerName,
-                        shareCode = created.shareCode,
-                        gitHubPagesBaseUrl = savedPagesUrl
-                    ),
-                    "LMN Wallet invite & code copied!"
+                    ShareUtils.buildLmnWalletWebLink(created.shareCode, savedPagesUrl),
+                    "Public LMN Wallet link copied!"
                 )
             }
         )
@@ -192,7 +186,7 @@ fun LmnWalletView(
         LmnShareWalletDialog(
             wallet = wallet,
             onDismiss = { showShareDialog = false },
-            onShareWhatsApp = { savedPagesUrl ->
+            onShareWhatsAppLink = { savedPagesUrl ->
                 val msg = ShareUtils.formatLmnWalletShareMessage(
                     title = wallet.title,
                     ownerName = wallet.ownerName,
@@ -208,14 +202,8 @@ fun LmnWalletView(
             onCopyLink = { savedPagesUrl ->
                 copyText(
                     context,
-                    ShareUtils.formatLmnWalletShareMessage(
-                        title = wallet.title,
-                        ownerName = wallet.ownerName,
-                        partnerName = wallet.partnerName,
-                        shareCode = wallet.shareCode,
-                        gitHubPagesBaseUrl = savedPagesUrl
-                    ),
-                    "LMN Wallet invite & code copied!"
+                    ShareUtils.buildLmnWalletWebLink(wallet.shareCode, savedPagesUrl),
+                    "Public LMN Wallet link copied!"
                 )
             }
         )
@@ -302,9 +290,9 @@ fun LmnWalletView(
                         .height(34.dp)
                         .testTag("btn_join_lmn_wallet")
                 ) {
-                    Icon(Icons.Default.Link, contentDescription = "Join partner link", modifier = Modifier.size(15.dp))
+                    Icon(Icons.Default.Link, contentDescription = "Open shared link", modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Join Link", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Open Link", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 OutlinedButton(
@@ -358,8 +346,23 @@ fun LmnWalletView(
                 otherGaveTotal = otherGaveTotal,
                 netDiff = netDiff,
                 currency = currency,
-                onShareLink = { showShareDialog = true },
+                onShareLink = {
+                    val savedPagesUrl = ShareUtils.getGitHubPagesBaseUrl(context)
+                    if (savedPagesUrl.isNotBlank()) {
+                        val msg = ShareUtils.formatLmnWalletShareMessage(
+                            title = wallet.title,
+                            ownerName = wallet.ownerName,
+                            partnerName = wallet.partnerName,
+                            shareCode = wallet.shareCode,
+                            gitHubPagesBaseUrl = savedPagesUrl
+                        )
+                        ShareUtils.shareTextViaWhatsApp(context, msg, "Share LMN Wallet")
+                    } else {
+                        showShareDialog = true
+                    }
+                },
                 onShareSummaryWhatsApp = {
+                    val savedPagesUrl = ShareUtils.getGitHubPagesBaseUrl(context)
                     val summaryText = buildString {
                         append("💑 *${wallet.title}* ($myName & $otherName)\n")
                         append("• $myName gave: ${formatLmnAmount(iGaveTotal, currency)}\n")
@@ -377,7 +380,9 @@ fun LmnWalletView(
                                 append("• $giver gave ${formatLmnAmount(e.amount, currency)}$noteSuffix\n")
                             }
                         }
-                        append("\n🔑 Wallet Code: ${wallet.shareCode}")
+                        if (savedPagesUrl.isNotBlank()) {
+                            append("\n🔗 ${ShareUtils.buildLmnWalletWebLink(wallet.shareCode, savedPagesUrl)}")
+                        }
                     }
                     ShareUtils.shareTextViaWhatsApp(context, summaryText, "Share LMN Wallet Summary")
                 },
@@ -551,7 +556,7 @@ private fun LmnWalletOnboardingView(
                 }
 
                 Text(
-                    text = "Track what you gave her & what she gave you — as simple as sending a WhatsApp message. Share the link with her so she can add or delete entries too.",
+                    text = "Track what you gave her & what she gave you — as simple as sending a WhatsApp message. Share it publicly with no login or code required so she can add or delete entries too.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -622,7 +627,7 @@ private fun LmnWalletOnboardingView(
                 ) {
                     Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Join Partner's Link / Code", fontWeight = FontWeight.SemiBold)
+                    Text("Open Shared Link", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -1082,18 +1087,18 @@ private fun JoinLmnWalletDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Join Shared LMN Wallet", fontWeight = FontWeight.Bold) },
+        title = { Text("Open Shared LMN Wallet", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Paste the WhatsApp invite message, link, or LMN Wallet code sent by your partner.",
+                    text = "Paste the shared LMN Wallet link sent by your partner.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = rawInput,
                     onValueChange = { rawInput = it },
-                    label = { Text("Link or Wallet Code (e.g. LMN...)") },
+                    label = { Text("Paste shared link") },
                     maxLines = 4,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -1121,13 +1126,13 @@ private fun JoinLmnWalletDialog(
 private fun LmnShareWalletDialog(
     wallet: LmnWallet,
     onDismiss: () -> Unit,
-    onShareWhatsApp: (gitHubPagesBaseUrl: String) -> Unit,
+    onShareWhatsAppLink: (gitHubPagesBaseUrl: String) -> Unit,
     onShareHtmlCard: () -> Unit,
     onCopyLink: (gitHubPagesBaseUrl: String) -> Unit
 ) {
     val context = LocalContext.current
     var gitHubPagesUrl by remember { mutableStateOf(ShareUtils.getGitHubPagesBaseUrl(context)) }
-    var showPagesGuide by remember { mutableStateOf(false) }
+    var showPagesSection by remember { mutableStateOf(false) }
 
     val normalizedPagesUrl = ShareUtils.normalizeGitHubPagesBaseUrl(gitHubPagesUrl)
     val previewLink = if (normalizedPagesUrl.isNotBlank()) {
@@ -1149,136 +1154,102 @@ private fun LmnShareWalletDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Share with ${wallet.partnerName} so she can open the shared wallet, add what she gave, or edit/delete entries live!",
+                    text = "Share with ${wallet.partnerName} so she can view, add, edit, or delete entries live — no login, no code, and no extra setup needed.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Wallet Code", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(wallet.shareCode, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-                        }
-                        IconButton(
-                            onClick = { copyText(context, wallet.shareCode, "Copied ${wallet.shareCode}") }
-                        ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy Wallet Code")
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = gitHubPagesUrl,
-                    onValueChange = {
-                        gitHubPagesUrl = it
-                        ShareUtils.saveGitHubPagesBaseUrl(context, it)
-                    },
-                    label = { Text("GitHub Pages Link URL (Optional)") },
-                    placeholder = { Text("https://username.github.io/HomeKeep") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("input_github_pages_url")
-                )
-
-                if (previewLink.isNotBlank()) {
-                    Text(
-                        text = "Clickable Link: $previewLink",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF128C7E),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                } else {
-                    Text(
-                        text = "Tip: Paste your GitHub Pages URL above for a clickable web link, or send the openable .html card below right now.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                TextButton(
-                    onClick = { showPagesGuide = !showPagesGuide },
-                    contentPadding = PaddingValues(0.dp)
-                ) {
-                    Text(
-                        text = if (showPagesGuide) "Hide GitHub Pages setup ▲" else "How to enable GitHub Pages (1 min) ▼",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                if (showPagesGuide) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "1. Push this project to GitHub.\n" +
-                                "2. Open GitHub Repo → Settings → Pages.\n" +
-                                "3. Set Source = Deploy from branch (main), Folder = /docs.\n" +
-                                "4. Paste your https://username.github.io/repo URL above!",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                }
-
                 Button(
-                    onClick = {
-                        val saved = ShareUtils.saveGitHubPagesBaseUrl(context, gitHubPagesUrl)
-                        onShareWhatsApp(saved)
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("btn_dialog_share_lmn_whatsapp")
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (previewLink.isNotBlank()) "Send GitHub Pages Link on WhatsApp" else "Send Invite on WhatsApp",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                OutlinedButton(
                     onClick = onShareHtmlCard,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366)),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("btn_dialog_share_lmn_html")
                 ) {
-                    Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Send Openable Card (.html)")
+                    Text(
+                        text = "Send Live Public Card on WhatsApp",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
-                OutlinedButton(
-                    onClick = {
-                        val saved = ShareUtils.saveGitHubPagesBaseUrl(context, gitHubPagesUrl)
-                        onCopyLink(saved)
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                TextButton(
+                    onClick = { showPagesSection = !showPagesSection },
+                    contentPadding = PaddingValues(0.dp)
                 ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Copy Invite & Code")
+                    Text(
+                        text = if (showPagesSection) "Hide GitHub Pages link option ▲" else "Set GitHub Pages link (optional) ▼",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                if (showPagesSection) {
+                    OutlinedTextField(
+                        value = gitHubPagesUrl,
+                        onValueChange = {
+                            gitHubPagesUrl = it
+                            ShareUtils.saveGitHubPagesBaseUrl(context, it)
+                        },
+                        label = { Text("GitHub Pages URL") },
+                        placeholder = { Text("https://username.github.io/HomeKeep") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("input_github_pages_url")
+                    )
+
+                    if (previewLink.isNotBlank()) {
+                        Text(
+                            text = "Public Link: $previewLink",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF128C7E),
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Button(
+                            onClick = {
+                                val saved = ShareUtils.saveGitHubPagesBaseUrl(context, gitHubPagesUrl)
+                                onShareWhatsAppLink(saved)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF128C7E)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_dialog_share_lmn_whatsapp")
+                        ) {
+                            Icon(Icons.Default.Link, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Send Single Public Link on WhatsApp",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val saved = ShareUtils.saveGitHubPagesBaseUrl(context, gitHubPagesUrl)
+                                onCopyLink(saved)
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Copy Public Link")
+                        }
+                    } else {
+                        Text(
+                            text = "If you host /docs on GitHub Pages, paste your URL above once to send a single clickable URL instead.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         },

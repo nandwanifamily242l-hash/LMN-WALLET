@@ -61,6 +61,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         val dataString = intent?.dataString ?: return
+        val uri = intent.data
+        if (uri != null && uri.scheme.equals("https", ignoreCase = true) &&
+            uri.host?.endsWith("github.io", ignoreCase = true) == true
+        ) {
+            val rawPath = uri.path.orEmpty()
+                .replace(Regex("/(lmnwallet|checklist)/.*$", RegexOption.IGNORE_CASE), "")
+                .trimEnd('/')
+            val learnedBase = "https://${uri.host}$rawPath"
+            ShareUtils.saveGitHubPagesBaseUrl(this, learnedBase)
+        }
         val lmnCode = ShareUtils.extractLmnWalletShareCode(dataString)
         val checklistCode = ShareUtils.extractChecklistShareCode(dataString)
         when {
